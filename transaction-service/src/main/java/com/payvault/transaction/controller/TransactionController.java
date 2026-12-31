@@ -1,0 +1,89 @@
+package com.payvault.transaction.controller;
+
+import com.payvault.transaction.dto.TransactionResponse;
+import com.payvault.transaction.dto.TransferRequest;
+import com.payvault.transaction.service.TransactionService;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/transactions")
+@CrossOrigin(origins = "*")
+public class TransactionController {
+
+    private final TransactionService transactionService;
+
+    public TransactionController(TransactionService transactionService) {
+        this.transactionService = transactionService;
+    }
+
+    @PostMapping("/transfer")
+    public ResponseEntity<?> transfer(@Valid @RequestBody TransferRequest request) {
+        try {
+            TransactionResponse response = transactionService.processTransfer(request);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Transaction processing error: " + e.getMessage()));
+        }
+    }
+
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<?> getUserTransactions(@PathVariable Long userId) {
+        try {
+            List<TransactionResponse> list = transactionService.getUserTransactions(userId);
+            return ResponseEntity.ok(list);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{ref}")
+    public ResponseEntity<?> getTransactionByRef(@PathVariable String ref) {
+        try {
+            TransactionResponse res = transactionService.getTransactionByRef(ref);
+            return ResponseEntity.ok(res);
+        } catch (Exception e) {
+            return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/all")
+    public ResponseEntity<?> getAllRecentTransactions() {
+        try {
+            List<TransactionResponse> list = transactionService.getAllRecentTransactions();
+            return ResponseEntity.ok(list);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{ref}")
+    public ResponseEntity<?> updateTransaction(@PathVariable String ref, @RequestBody com.payvault.transaction.dto.TransactionUpdateRequest request) {
+        try {
+            TransactionResponse response = transactionService.updateTransaction(ref, request);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Transaction update failed: " + e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/{ref}")
+    public ResponseEntity<?> deleteTransaction(@PathVariable String ref) {
+        try {
+            transactionService.deleteTransaction(ref);
+            return ResponseEntity.ok(Map.of("message", "Transaction " + ref + " successfully deleted from database"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Transaction deletion failed: " + e.getMessage()));
+        }
+    }
+}
