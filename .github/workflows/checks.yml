@@ -22,6 +22,8 @@ jobs:
         env: { PAYVAULT_SETTLE_AFTER_SECONDS: "5" }
       - name: Test the running app
         run: node e2e-test.mjs
+      - name: Test the website in a browser
+        run: npm install --no-save --no-package-lock playwright-core && node website-test.mjs
       - name: Logs
         if: failure()
         run: tail -n 60 logs-*.log

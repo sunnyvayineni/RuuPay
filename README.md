@@ -47,10 +47,11 @@ The first start creates `.env` with a private `JWT_SECRET`. To run a service fro
 
 ```bash
 mvn verify                             # Java tests, no database needed
-./start-all.sh && node e2e-test.mjs    # the whole app
+./start-all.sh && node e2e-test.mjs    # the whole app, with a crash
+npm install --no-save playwright-core && node website-test.mjs   # the website, needs Chrome
 ```
 
-GitHub runs both on every push. For Postman, import `PayVault_API_Collection.json`. Each service also has API documentation at `/swagger-ui/index.html`.
+GitHub runs all of them on every push. For Postman, import `PayVault_API_Collection.json`. Each service also has API documentation at `/swagger-ui/index.html`.
 
 ## Security
 
