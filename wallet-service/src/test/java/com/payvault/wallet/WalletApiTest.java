@@ -102,6 +102,16 @@ class WalletApiTest {
     }
 
     @Test
+    void acceptsAmountsAsTheDatabaseReturnsThem() throws Exception {
+        mvc.perform(post("/api/wallets/transfer-internal")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SERVICE")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senderUserId\": " + alice + ", \"recipientUserId\": " + bob
+                                + ", \"amount\": 100.0000, \"transactionRef\": \"TXN-D" + alice + "\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void amountsHaveAtMostTwoDecimals() throws Exception {
         mvc.perform(post("/api/wallets/deposit").with(user(alice)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\": " + alice + ", \"amount\": 1.005}"))
