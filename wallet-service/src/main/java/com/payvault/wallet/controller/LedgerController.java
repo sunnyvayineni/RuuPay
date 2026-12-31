@@ -1,0 +1,53 @@
+package com.payvault.wallet.controller;
+
+import com.payvault.wallet.model.LedgerEntry;
+import com.payvault.wallet.service.WalletService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/ledger")
+@CrossOrigin(origins = "*")
+public class LedgerController {
+
+    private final WalletService walletService;
+
+    public LedgerController(WalletService walletService) {
+        this.walletService = walletService;
+    }
+
+    @GetMapping("/wallet/{walletId}")
+    public ResponseEntity<?> getLedgerForWallet(@PathVariable Long walletId) {
+        try {
+            List<LedgerEntry> entries = walletService.getLedgerForWallet(walletId);
+            return ResponseEntity.ok(entries);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/recent")
+    public ResponseEntity<?> getRecentLedgerEntries() {
+        try {
+            List<LedgerEntry> entries = walletService.getAllRecentLedgerEntries();
+            return ResponseEntity.ok(entries);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/verify/{walletId}")
+    public ResponseEntity<?> verifyLedgerIntegrity(@PathVariable Long walletId) {
+        try {
+            Map<String, Object> result = walletService.verifyLedgerIntegrity(walletId);
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Ledger verification failed: " + e.getMessage()));
+        }
+    }
+}
