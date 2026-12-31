@@ -43,11 +43,13 @@ try {
   console.log('ok  a payment to a suggested person');
 
   await page.goto(`${SITE}/ledger`);
-  await page.getByRole('button', { name: 'Verify Hash' }).first().click();
-  await page.getByText('VERIFIED', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Verify Hash' }).first().click();
-  await page.waitForFunction(() => document.querySelectorAll('td .pv-badge .material-symbols-outlined').length === 2);
-  assert.equal(await page.getByText('CHANGED', { exact: true }).count(), 0);
+  for (const done of [1, 2]) {
+    await page.getByRole('button', { name: 'Verify Hash' }).first().click();
+    await page.waitForFunction(
+      (n) => [...document.querySelectorAll('td .pv-badge')].filter((badge) => badge.textContent.includes('VERIFIED')).length === n,
+      done
+    );
+  }
   console.log('ok  both ledger entries are verified');
 
   await page.goto(`${SITE}/wallet`);
