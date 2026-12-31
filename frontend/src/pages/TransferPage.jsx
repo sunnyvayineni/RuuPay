@@ -8,6 +8,7 @@ export default function TransferPage() {
 
   const [wallet, setWallet] = useState(null);
   const [recipient, setRecipient] = useState('');
+  const [recipientId, setRecipientId] = useState(null); // set when a person was picked from the list
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [availableUsers, setAvailableUsers] = useState([]);
@@ -25,13 +26,11 @@ export default function TransferPage() {
     generateNewIdempotencyKey();
 
     try {
-      const [w, userList, txList] = await Promise.all([
+      const [w, txList] = await Promise.all([
         api.getWallet(user.id),
-        api.getAllUsers().catch(() => []),
         api.getUserTransactions(user.id).catch(() => []),
       ]);
       setWallet(w);
-      setAvailableUsers((userList || []).filter((u) => Number(u.id) !== Number(user.id)));
       setUserTransactions(txList || []);
     } catch (err) {
       setError(err.message || 'Failed to initialize transfer view');
@@ -39,12 +38,29 @@ export default function TransferPage() {
   };
 
   const generateNewIdempotencyKey = () => {
-    setIdempotencyKey('IDEM-' + Math.random().toString(36).substring(2, 8).toUpperCase() + '-' + Date.now().toString(36).toUpperCase());
+    setIdempotencyKey('IDEM-' + crypto.randomUUID().toUpperCase());
   };
 
   useEffect(() => {
     initPage();
   }, []);
+
+  // Suggest people while typing
+  useEffect(() => {
+    if (recipientId || recipient.trim().length < 3) {
+      setAvailableUsers([]);
+      return undefined;
+    }
+    let current = true;
+    const timer = setTimeout(async () => {
+      const found = await api.searchUsers(recipient.trim()).catch(() => []);
+      if (current) setAvailableUsers(found.filter((u) => u.id !== user.id));
+    }, 300);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [recipient, recipientId]);
 
   const handleQuickAmount = (val) => {
     if (val === 'MAX') {
@@ -90,6 +106,7 @@ export default function TransferPage() {
       const payload = {
         senderUserId: user.id,
         recipientIdentifier: recipient.trim(),
+        recipientUserId: recipientId,
         amount: val,
         idempotencyKey: idempotencyKey,
         description: description || 'Peer-to-peer funds transfer',
@@ -108,9 +125,13 @@ export default function TransferPage() {
 
       setAmount('');
       setDescription('');
+      setRecipient('');
+      setRecipientId(null);
       generateNewIdempotencyKey();
     } catch (err) {
       setError(err.message || 'Transfer failed');
+      // A refused payment is finished. After any other error the key stays the same, so trying again cannot pay twice.
+      if (err.status === 400) generateNewIdempotencyKey();
     } finally {
       setLoading(false);
     }
@@ -143,7 +164,7 @@ export default function TransferPage() {
         <div style={{ border: '1px solid #bbf7d0', backgroundColor: '#f0fdf4', padding: '1.5rem', marginBottom: '2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#166534', fontWeight: 600, fontSize: '1rem', marginBottom: '0.75rem' }}>
             <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>check_circle</span>
-            Transaction Successful! Reference: <span className="font-mono">{transferResult.transactionRef}</span>
+            {transferResult.status === 'PENDING' ? 'Payment is being processed. Reference:' : 'Transaction Successful! Reference:'} <span className="font-mono">{transferResult.transactionRef}</span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', fontSize: '0.8125rem', color: '#166534' }}>
@@ -154,10 +175,10 @@ export default function TransferPage() {
               <span style={{ color: '#15803d' }}>Amount Transferred:</span> <strong>₹{Number(transferResult.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })} INR</strong>
             </div>
             <div>
-              <span style={{ color: '#15803d' }}>Sender Debit Ledger:</span> <span className="font-mono">{transferResult.senderDebitLedgerId || 'LED-OK'}</span>
+              <span style={{ color: '#15803d' }}>Sender Debit Ledger:</span> <span className="font-mono">{transferResult.senderDebitLedgerId || 'Pending'}</span>
             </div>
             <div>
-              <span style={{ color: '#15803d' }}>Recipient Credit Ledger:</span> <span className="font-mono">{transferResult.recipientCreditLedgerId || 'LED-OK'}</span>
+              <span style={{ color: '#15803d' }}>Recipient Credit Ledger:</span> <span className="font-mono">{transferResult.recipientCreditLedgerId || 'Pending'}</span>
             </div>
           </div>
         </div>
@@ -190,12 +211,15 @@ export default function TransferPage() {
           
           <div>
             <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 500, color: '#334155', marginBottom: '0.5rem' }}>
-              Recipient (Username, Email, or User ID)
+              Recipient (Username or Email)
             </label>
             <input
               type="text"
               value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
+              onChange={(e) => {
+                setRecipient(e.target.value);
+                setRecipientId(null);
+              }}
               placeholder="e.g. bob or user@payvault.com"
               required
               className="pv-input"
@@ -204,12 +228,15 @@ export default function TransferPage() {
             {/* Quick Pick Available Users */}
             {availableUsers.length > 0 && (
               <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Select Verified User:</span>
+                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Did you mean:</span>
                 {availableUsers.map((u) => (
                   <button
                     key={u.id}
                     type="button"
-                    onClick={() => setRecipient(u.username)}
+                    onClick={() => {
+                      setRecipient(u.username);
+                      setRecipientId(u.id);
+                    }}
                     style={{
                       border: recipient === u.username ? '1px solid #0f172a' : '1px solid #cbd5e1',
                       backgroundColor: recipient === u.username ? '#0f172a' : '#f8fafc',
@@ -297,6 +324,7 @@ export default function TransferPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Project invoice or dinner reimbursement"
+              maxLength={140}
               className="pv-input"
             />
           </div>

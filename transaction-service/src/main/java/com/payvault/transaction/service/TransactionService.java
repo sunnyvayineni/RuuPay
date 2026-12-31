@@ -5,8 +5,14 @@ import com.payvault.transaction.client.WalletClient;
 import com.payvault.transaction.dto.*;
 import com.payvault.transaction.model.Transaction;
 import com.payvault.transaction.repository.TransactionRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import feign.FeignException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +27,12 @@ public class TransactionService {
 
     private static final Logger log = LoggerFactory.getLogger(TransactionService.class);
 
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final int ATTEMPTS = 3;
+
+    @Value("${payvault.settle-after-seconds:60}")
+    private long settleAfterSeconds;
+
     private final TransactionRepository transactionRepository;
     private final UserClient userClient;
     private final WalletClient walletClient;
@@ -33,42 +45,46 @@ public class TransactionService {
         this.walletClient = walletClient;
     }
 
-    @Transactional
+    /**
+     * Pays someone. The payment is saved before any money moves, so a crash or a lost
+     * connection leaves a PENDING record that {@link #settlePending} finishes later.
+     */
     public TransactionResponse processTransfer(TransferRequest request) {
-        // 1. Idempotency Check
-        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
-            Optional<Transaction> existing = transactionRepository.findByIdempotencyKey(request.getIdempotencyKey().trim());
+        String key = request.getIdempotencyKey() == null || request.getIdempotencyKey().isBlank()
+                ? null : request.getIdempotencyKey().trim();
+
+        // 1. The same key again means the same payment again: answer, but do not pay twice
+        if (key != null) {
+            Optional<Transaction> existing = transactionRepository.findByIdempotencyKey(key);
             if (existing.isPresent()) {
-                log.info("Idempotent request matched existing transaction: {}", existing.get().getTransactionRef());
-                return mapToResponse(existing.get());
+                return repeated(existing.get(), request);
             }
         }
 
-        // 2. Resolve Sender
+        // 2. Find both people
         UserProfileDto sender;
+        UserProfileDto recipient;
         try {
-            sender = userClient.getUserById(request.getSenderUserId());
-        } catch (Exception e) {
-            log.error("Failed to resolve sender {}: {}", request.getSenderUserId(), e.getMessage(), e);
-            throw new IllegalArgumentException("Unable to resolve sender with ID: " + request.getSenderUserId() + " (" + e.getMessage() + ")");
+            sender = findById(request.getSenderUserId());
+            recipient = findRecipient(request);
+        } catch (FeignException e) {
+            log.error("user-service did not answer: {}", e.getMessage());
+            throw new IllegalStateException("The payment could not start and no money was moved. Please try again.");
         }
-
-        // 3. Resolve Recipient
-        UserProfileDto recipient = resolveRecipient(request);
+        if (sender == null) {
+            throw new IllegalArgumentException("Sender account not found");
+        }
         if (recipient == null) {
-            throw new IllegalArgumentException("Recipient could not be found with identifier: "
-                    + (request.getRecipientIdentifier() != null ? request.getRecipientIdentifier() : request.getRecipientUserId()));
+            throw new IllegalArgumentException("Recipient not found. Use their exact username or email.");
         }
-
         if (sender.getId().equals(recipient.getId())) {
             throw new IllegalArgumentException("Sender and recipient cannot be the same account");
         }
 
-        // 4. Create Pending Transaction Record
-        String txRef = "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        // 3. Save the payment as PENDING
         Transaction tx = new Transaction();
-        tx.setTransactionRef(txRef);
-        tx.setIdempotencyKey(request.getIdempotencyKey() != null ? request.getIdempotencyKey().trim() : null);
+        tx.setTransactionRef("TXN-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase());
+        tx.setIdempotencyKey(key);
         tx.setSenderUserId(sender.getId());
         tx.setSenderUsername(sender.getUsername());
         tx.setRecipientUserId(recipient.getId());
@@ -77,82 +93,102 @@ public class TransactionService {
         tx.setCurrency("INR");
         tx.setStatus("PENDING");
         tx.setDescription(request.getDescription() != null ? request.getDescription() : "P2P transfer");
-        Transaction savedTx = transactionRepository.save(tx);
-
-        // 5. Orchestrate Atomic Wallet Debit/Credit & Ledger Entry
         try {
-            TransferInternalRequest internalReq = new TransferInternalRequest(
-                    sender.getId(),
-                    recipient.getId(),
-                    request.getAmount(),
-                    txRef,
-                    request.getDescription()
-            );
-
-            TransferResult result = walletClient.transferInternal(internalReq);
-            if (result != null && result.isSuccess()) {
-                savedTx.setStatus("COMPLETED");
-                savedTx.setSenderDebitLedgerId(result.getSenderDebitLedgerId());
-                savedTx.setRecipientCreditLedgerId(result.getRecipientCreditLedgerId());
-                savedTx.setCompletedAt(LocalDateTime.now());
-                log.info("Transaction {} completed successfully", txRef);
-            } else {
-                savedTx.setStatus("FAILED");
-                savedTx.setFailureReason(result != null ? result.getMessage() : "Unknown wallet failure");
-                savedTx.setCompletedAt(LocalDateTime.now());
-                log.warn("Transaction {} failed in wallet: {}", txRef, savedTx.getFailureReason());
-            }
-        } catch (Exception e) {
-            savedTx.setStatus("FAILED");
-            String errorMsg = e.getMessage();
-            if (errorMsg != null && errorMsg.contains("Insufficient funds")) {
-                savedTx.setFailureReason("Insufficient funds in sender wallet");
-            } else {
-                savedTx.setFailureReason("Transfer execution error: " + errorMsg);
-            }
-            savedTx.setCompletedAt(LocalDateTime.now());
-            transactionRepository.save(savedTx);
-            throw new IllegalArgumentException(savedTx.getFailureReason());
+            tx = transactionRepository.save(tx);
+        } catch (DataIntegrityViolationException e) { // the same key arrived twice at the same moment
+            return repeated(transactionRepository.findByIdempotencyKey(key).orElseThrow(() -> e), request);
         }
 
-        Transaction finalTx = transactionRepository.save(savedTx);
-        return mapToResponse(finalTx);
+        // 4. Move the money
+        return mapToResponse(settle(tx));
     }
 
-    private UserProfileDto resolveRecipient(TransferRequest req) {
-        if (req.getRecipientUserId() != null) {
-            try {
-                return userClient.getUserById(req.getRecipientUserId());
-            } catch (Exception ignored) {}
-        }
+    /**
+     * Asks wallet-service to move the money. Repeating this is safe, because
+     * wallet-service pays each transaction reference only once.
+     */
+    private Transaction settle(Transaction tx) {
+        TransferInternalRequest order = new TransferInternalRequest(tx.getSenderUserId(), tx.getRecipientUserId(),
+                tx.getAmount(), tx.getTransactionRef(), tx.getDescription());
 
-        if (req.getRecipientIdentifier() != null && !req.getRecipientIdentifier().isBlank()) {
-            String identifier = req.getRecipientIdentifier().trim();
-            // Check if numeric user ID
-            if (identifier.matches("^\\d+$")) {
-                try {
-                    UserProfileDto u = userClient.getUserById(Long.parseLong(identifier));
-                    if (u != null) return u;
-                } catch (Exception ignored) {}
-            }
-
+        for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             try {
-                List<UserProfileDto> matches = userClient.lookupUsers(identifier);
-                if (matches != null && !matches.isEmpty()) {
-                    // Exact match check first
-                    for (UserProfileDto u : matches) {
-                        if (u.getUsername().equalsIgnoreCase(identifier) || u.getEmail().equalsIgnoreCase(identifier)) {
-                            return u;
-                        }
-                    }
-                    return matches.get(0);
-                }
-            } catch (Exception e) {
-                log.warn("Error looking up recipient by identifier '{}': {}", identifier, e.getMessage());
+                TransferResult result = walletClient.transferInternal(order);
+                tx.setStatus("COMPLETED");
+                tx.setSenderDebitLedgerId(result.getSenderDebitLedgerId());
+                tx.setRecipientCreditLedgerId(result.getRecipientCreditLedgerId());
+                tx.setCompletedAt(LocalDateTime.now());
+                log.info("Transaction {} completed", tx.getTransactionRef());
+                return transactionRepository.save(tx);
+            } catch (FeignException.BadRequest e) { // a clear no: nothing was moved
+                tx.setStatus("FAILED");
+                tx.setFailureReason(reasonIn(e));
+                tx.setCompletedAt(LocalDateTime.now());
+                log.warn("Transaction {} refused: {}", tx.getTransactionRef(), tx.getFailureReason());
+                return transactionRepository.save(tx);
+            } catch (FeignException e) { // no clear answer: the money may or may not have moved
+                log.warn("Transaction {}, attempt {}: wallet-service did not answer ({})",
+                        tx.getTransactionRef(), attempt, e.getMessage());
             }
         }
+        return tx; // still PENDING
+    }
 
-        return null;
+    /** Finishes payments that got no clear answer from wallet-service. */
+    @Scheduled(fixedDelayString = "${payvault.settle-every-ms:10000}")
+    public void settlePending() {
+        // Younger ones may still be in processTransfer
+        LocalDateTime before = LocalDateTime.now().minusSeconds(settleAfterSeconds);
+        transactionRepository.findTop50ByStatusAndCreatedAtBeforeOrderById("PENDING", before).forEach(this::settle);
+    }
+
+    private TransactionResponse repeated(Transaction existing, TransferRequest request) {
+        if (!existing.getSenderUserId().equals(request.getSenderUserId())
+                || existing.getAmount().compareTo(request.getAmount()) != 0) {
+            throw new IllegalArgumentException("This idempotency key was already used for another payment");
+        }
+        log.info("Repeated request for transaction {}", existing.getTransactionRef());
+        return mapToResponse(existing);
+    }
+
+    private static String reasonIn(FeignException e) {
+        try {
+            String reason = JSON.readTree(e.contentUTF8()).path("error").asText();
+            if (reason.contains("Insufficient funds")) {
+                return "Insufficient funds in sender wallet";
+            }
+            return reason.isBlank() ? "The wallet refused this payment" : reason;
+        } catch (JsonProcessingException notJson) {
+            return "The wallet refused this payment";
+        }
+    }
+
+    private UserProfileDto findById(Long userId) {
+        try {
+            return userClient.getUserById(userId);
+        } catch (FeignException.NotFound e) {
+            return null;
+        }
+    }
+
+    /** Only exact matches: money must never go to a similar name. */
+    private UserProfileDto findRecipient(TransferRequest request) {
+        if (request.getRecipientUserId() != null) {
+            return findById(request.getRecipientUserId());
+        }
+        String identifier = request.getRecipientIdentifier() == null ? "" : request.getRecipientIdentifier().trim();
+        if (identifier.isEmpty()) {
+            return null;
+        }
+        List<UserProfileDto> matches = userClient.findUsers(identifier);
+        if (matches.size() > 1) {
+            throw new IllegalArgumentException("Several people use this username. Use the recipient's email.");
+        }
+        return matches.isEmpty() ? null : matches.get(0);
+    }
+
+    public long countTransactions() {
+        return transactionRepository.count();
     }
 
     public List<TransactionResponse> getUserTransactions(Long userId) {

@@ -2,9 +2,12 @@ package com.payvault.wallet.controller;
 
 import com.payvault.wallet.dto.*;
 import com.payvault.wallet.model.Wallet;
+import com.payvault.wallet.security.Caller;
 import com.payvault.wallet.service.WalletService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -31,7 +34,8 @@ public class WalletController {
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<?> getWalletByUserId(@PathVariable Long userId) {
+    public ResponseEntity<?> getWalletByUserId(@PathVariable Long userId, @AuthenticationPrincipal Jwt caller) {
+        Caller.mustOwnOrBeAdmin(caller, userId);
         try {
             Wallet wallet = walletService.getWalletByUserId(userId);
             return ResponseEntity.ok(wallet);
@@ -41,17 +45,20 @@ public class WalletController {
     }
 
     @GetMapping("/{walletId}")
-    public ResponseEntity<?> getWalletById(@PathVariable Long walletId) {
+    public ResponseEntity<?> getWalletById(@PathVariable Long walletId, @AuthenticationPrincipal Jwt caller) {
+        Wallet wallet;
         try {
-            Wallet wallet = walletService.getWalletById(walletId);
-            return ResponseEntity.ok(wallet);
+            wallet = walletService.getWalletById(walletId);
         } catch (Exception e) {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
         }
+        Caller.mustOwnOrBeAdmin(caller, wallet.getUserId());
+        return ResponseEntity.ok(wallet);
     }
 
     @PostMapping("/deposit")
-    public ResponseEntity<?> deposit(@Valid @RequestBody DepositRequest request) {
+    public ResponseEntity<?> deposit(@Valid @RequestBody DepositRequest request, @AuthenticationPrincipal Jwt caller) {
+        Caller.mustOwn(caller, request.getUserId());
         try {
             Wallet wallet = walletService.deposit(request);
             return ResponseEntity.ok(wallet);
@@ -63,7 +70,8 @@ public class WalletController {
     }
 
     @PostMapping("/withdraw")
-    public ResponseEntity<?> withdraw(@Valid @RequestBody WithdrawRequest request) {
+    public ResponseEntity<?> withdraw(@Valid @RequestBody WithdrawRequest request, @AuthenticationPrincipal Jwt caller) {
+        Caller.mustOwn(caller, request.getUserId());
         try {
             Wallet wallet = walletService.withdraw(request);
             return ResponseEntity.ok(wallet);
@@ -75,7 +83,8 @@ public class WalletController {
     }
 
     @PostMapping("/bank-deposit")
-    public ResponseEntity<?> bankDeposit(@Valid @RequestBody BankTransactionRequest request) {
+    public ResponseEntity<?> bankDeposit(@Valid @RequestBody BankTransactionRequest request, @AuthenticationPrincipal Jwt caller) {
+        Caller.mustOwn(caller, request.getUserId());
         try {
             BankTransactionResponse response = walletService.bankDeposit(request);
             return ResponseEntity.ok(response);
@@ -87,7 +96,8 @@ public class WalletController {
     }
 
     @PostMapping("/bank-withdraw")
-    public ResponseEntity<?> bankWithdraw(@Valid @RequestBody BankTransactionRequest request) {
+    public ResponseEntity<?> bankWithdraw(@Valid @RequestBody BankTransactionRequest request, @AuthenticationPrincipal Jwt caller) {
+        Caller.mustOwn(caller, request.getUserId());
         try {
             BankTransactionResponse response = walletService.bankWithdraw(request);
             return ResponseEntity.ok(response);

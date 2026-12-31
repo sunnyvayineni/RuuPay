@@ -8,6 +8,8 @@ export default function LoginPage() {
     usernameOrEmail: '',
     password: '',
   });
+  const [challenge, setChallenge] = useState(null); // set when the account also needs its PIN
+  const [pin, setPin] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -16,20 +18,17 @@ export default function LoginPage() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleQuickFill = (username) => {
-    setFormData({
-      usernameOrEmail: username,
-      password: 'password123',
-    });
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
 
     try {
-      const res = await api.login(formData);
+      const res = challenge ? await api.verifyPin(challenge, pin) : await api.login(formData);
+      if (res.twoFactorRequired && !res.token) {
+        setChallenge(res.challengeToken);
+        return;
+      }
       setAuthSession(res.token, {
         id: res.id,
         username: res.username,
@@ -67,36 +66,6 @@ export default function LoginPage() {
             <div>{error}</div>
           </div>
         )}
-
-        {/* Quick Demo Credentials Fill */}
-        <div style={{ marginBottom: '1.5rem', padding: '0.75rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 500, color: '#64748b', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Quick Demo Sign-In
-          </div>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('alice')}
-              style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', cursor: 'pointer', borderRadius: '2px', color: '#334155' }}
-            >
-              @alice
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('bob')}
-              style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', cursor: 'pointer', borderRadius: '2px', color: '#334155' }}
-            >
-              @bob
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('david')}
-              style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', cursor: 'pointer', borderRadius: '2px', color: '#334155' }}
-            >
-              @david
-            </button>
-          </div>
-        </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div>
@@ -137,6 +106,24 @@ export default function LoginPage() {
               className="pv-input"
             />
           </div>
+
+          {challenge && (
+            <div>
+              <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 500, color: '#334155', marginBottom: '0.5rem' }}>
+                6-digit security PIN
+              </label>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                required
+                autoFocus
+                className="pv-input"
+              />
+            </div>
+          )}
 
           <button
             type="submit"

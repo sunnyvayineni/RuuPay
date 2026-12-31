@@ -1,5 +1,9 @@
 package com.payvault.user.security;
 
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -9,10 +13,14 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
+@SecurityScheme(name = "token", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
+@OpenAPIDefinition(security = @SecurityRequirement(name = "token"))
 @EnableWebSecurity
 public class SecurityConfig {
 
@@ -30,23 +38,22 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/api/auth/**",
-                                "/api/users/register",
-                                "/api/users/login",
-                                "/api/users/2fa/**",
-                                "/api/users/bank/**",
-                                "/api/users/{id}",
-                                "/api/users/lookup",
-                                "/api/users/all",
+                                "/api/*/register",
+                                "/api/*/login",
+                                "/api/*/2fa/verify",
+                                "/api/*/validate",
+                                "/api/users/count",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
-                                "/swagger-resources/**",
-                                "/error",
-                                "/actuator/**"
+                                "/error"
                         ).permitAll()
-                        .anyRequest().authenticated()
+                        .requestMatchers("/api/users/find").hasRole("SERVICE")
+                        .requestMatchers("/api/users/all").hasRole("ADMIN")
+                        // A token from the first login step has the role 2FA and opens nothing
+                        .anyRequest().hasAnyRole("USER", "ADMIN", "SERVICE")
                 )
+                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

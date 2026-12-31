@@ -50,7 +50,7 @@ class WalletServiceTest {
 
         when(walletRepository.findByUserIdForUpdate(1L)).thenReturn(Optional.of(sender));
         when(walletRepository.findByUserIdForUpdate(2L)).thenReturn(Optional.of(recipient));
-        when(ledgerRepository.findTopByWalletIdOrderByTimestampDesc(anyLong())).thenReturn(Optional.empty());
+        when(ledgerRepository.findTopByWalletIdOrderByIdDesc(anyLong())).thenReturn(Optional.empty());
         when(ledgerHashService.computeChecksum(any(), any(), any(), any(), any(), any(), any())).thenReturn("mock-hash");
 
         TransferInternalRequest request = new TransferInternalRequest(1L, 2L, new BigDecimal("150.00"), "TX-REF-123", "Payment");

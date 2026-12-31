@@ -10,15 +10,15 @@ import java.util.Optional;
 @Repository
 public interface LedgerRepository extends JpaRepository<LedgerEntry, Long> {
 
-    List<LedgerEntry> findByWalletIdOrderByTimestampDesc(Long walletId);
+    List<LedgerEntry> findByWalletIdOrderByIdDesc(Long walletId);
 
-    List<LedgerEntry> findByWalletIdOrderByTimestampAsc(Long walletId);
+    List<LedgerEntry> findByWalletIdOrderByIdAsc(Long walletId);
 
     void deleteByWalletId(Long walletId);
 
     List<LedgerEntry> findByTransactionRef(String transactionRef);
 
-    List<LedgerEntry> findTop50ByOrderByTimestampDesc();
+    List<LedgerEntry> findTop50ByOrderByIdDesc();
 
-    Optional<LedgerEntry> findTopByWalletIdOrderByTimestampDesc(Long walletId);
+    Optional<LedgerEntry> findTopByWalletIdOrderByIdDesc(Long walletId);
 }

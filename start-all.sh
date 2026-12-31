@@ -1,90 +1,54 @@
 #!/usr/bin/env bash
+# Builds and starts everything. Stop it with ./stop-all.sh
 set -e
+cd "$(dirname "$0")"
 
-DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
-cd "$DIR"
-
-echo "=== Starting PayVault Financial Ecosystem (9000-Series Ports) ==="
-
-# 1. Start PostgreSQL
-echo "Starting PostgreSQL container on port 5433..."
-docker compose up -d postgres
-
-# 2. Wait for PostgreSQL
-echo "Waiting for PostgreSQL to be healthy..."
-until docker exec payvault-postgres pg_isready -U postgres > /dev/null 2>&1; do
-  sleep 1
+for tool in docker java mvn npm curl openssl; do
+  command -v "$tool" > /dev/null || { echo "Please install $tool first."; exit 1; }
 done
-echo "PostgreSQL is ready!"
+docker info > /dev/null 2>&1 || { echo "Please start Docker first."; exit 1; }
 
-# 3. Detect Java 17
-if [ -z "$JAVA_HOME" ]; then
-  if [ -d "/opt/homebrew/Cellar/openjdk@17/17.0.20/libexec/openjdk.jdk/Contents/Home" ]; then
-    export JAVA_HOME="/opt/homebrew/Cellar/openjdk@17/17.0.20/libexec/openjdk.jdk/Contents/Home"
-  elif command -v /usr/libexec/java_home > /dev/null 2>&1; then
-    export JAVA_HOME=$(/usr/libexec/java_home -v 17 2>/dev/null || /usr/libexec/java_home)
-  fi
-fi
-echo "Using JAVA_HOME: $JAVA_HOME"
+# The key that signs logins. It is made once, stays on this computer and is not in Git.
+grep -qs '^JWT_SECRET=' .env || echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> .env
 
-# 4. Build backend jars if needed
-if [ ! -f "eureka-server/target/eureka-server-1.0.0.jar" ] || [ ! -f "api-gateway/target/api-gateway-1.0.0.jar" ]; then
-  echo "Compiling microservices with Maven..."
-  mvn clean package -DskipTests
-fi
+wait_for() { # name, address
+  printf 'Waiting for %s ' "$1"
+  for _ in $(seq 90); do
+    curl -fs -o /dev/null "$2" && { echo "- ready"; return; }
+    printf '.'; sleep 1
+  done
+  echo "- it did not start. See logs-$1.log"; exit 1
+}
 
-JVM_OPTS="-Xms128m -Xmx256m -XX:+TieredCompilation"
+start() { # name, jar
+  java -Xms128m -Xmx256m -jar "$2/target/$2-1.0.0.jar" > "logs-$1.log" 2>&1 &
+  echo $! > ".$1.pid"
+}
 
-# 5. Start Eureka Server
-echo "Starting Eureka Server (Port 9761)..."
-java $JVM_OPTS -jar eureka-server/target/eureka-server-1.0.0.jar > logs-eureka.log 2>&1 &
-EUREKA_PID=$!
-echo $EUREKA_PID > .eureka.pid
-sleep 4
+./stop-all.sh > /dev/null
+echo "Starting PostgreSQL (port 5433) ..."
+docker compose up -d --wait postgres
 
-# 6. Start Wallet Service
-echo "Starting Wallet Service (Port 9082)..."
-java $JVM_OPTS -jar wallet-service/target/wallet-service-1.0.0.jar > logs-wallet.log 2>&1 &
-WALLET_PID=$!
-echo $WALLET_PID > .wallet.pid
-sleep 2
+echo "Building the services ..."
+mvn -q -B package -DskipTests
 
-# 7. Start User Service
-echo "Starting User Service (Port 9081)..."
-java $JVM_OPTS -jar user-service/target/user-service-1.0.0.jar > logs-user.log 2>&1 &
-USER_PID=$!
-echo $USER_PID > .user.pid
-sleep 2
+start eureka eureka-server
+wait_for eureka http://localhost:9761/
+start wallet wallet-service
+start user user-service
+start transaction transaction-service
+start gateway api-gateway
+wait_for user http://localhost:9080/api/users/count
+wait_for wallet http://localhost:9080/api/ledger/count
+wait_for transaction http://localhost:9080/api/transactions/count
 
-# 8. Start Transaction Service
-echo "Starting Transaction Service (Port 9083)..."
-java $JVM_OPTS -jar transaction-service/target/transaction-service-1.0.0.jar > logs-transaction.log 2>&1 &
-TX_PID=$!
-echo $TX_PID > .transaction.pid
-sleep 2
+(cd frontend && { [ -d node_modules ] || npm ci --no-fund --no-audit; })
+(cd frontend && exec node node_modules/vite/bin/vite.js --strictPort) > logs-frontend.log 2>&1 &
+echo $! > .frontend.pid
+wait_for frontend http://localhost:9000/
 
-# 9. Start API Gateway
-echo "Starting API Gateway (Port 9080)..."
-java $JVM_OPTS -jar api-gateway/target/api-gateway-1.0.0.jar > logs-gateway.log 2>&1 &
-GATEWAY_PID=$!
-echo $GATEWAY_PID > .gateway.pid
-sleep 2
-
-# 10. Start Frontend
-echo "Starting React Frontend (Port 9000)..."
-cd frontend
-npm run dev -- --host --port 9000 > ../logs-frontend.log 2>&1 &
-FRONTEND_PID=$!
-echo $FRONTEND_PID > ../.frontend.pid
-cd ..
-
-echo "======================================================="
-echo "PayVault Financial is fully online (9000-Series Ports)!"
-echo "- Frontend:            http://localhost:9000"
-echo "- API Gateway:         http://localhost:9080"
-echo "- Eureka Server:       http://localhost:9761"
-echo "- User Service:        http://localhost:9081 (Swagger: :9081/swagger-ui/index.html)"
-echo "- Wallet Service:      http://localhost:9082 (Swagger: :9082/swagger-ui/index.html)"
-echo "- Transaction Service: http://localhost:9083 (Swagger: :9083/swagger-ui/index.html)"
-echo "- PostgreSQL:          localhost:5433"
-echo "======================================================="
+echo
+echo "PayVault is running:  http://localhost:9000"
+echo "  API gateway         http://localhost:9080"
+echo "  Eureka              http://localhost:9761"
+echo "  API documentation   http://localhost:9081/swagger-ui/index.html (also 9082 and 9083)"

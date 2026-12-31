@@ -41,28 +41,21 @@ export default function LedgerPage() {
   }, [viewScope]);
 
   const handleVerifyEntry = async (entry) => {
-    try {
-      const computed = await verifySha256Checksum(
-        entry.entryId,
-        entry.walletId,
-        entry.transactionRef,
-        entry.entryType,
-        entry.amount,
-        entry.balanceAfter,
-        'GENESIS'
-      );
-      // Even if previous hash is dynamic or genesis, if length is 64 and match exists:
-      const matches = computed === entry.checksumHash || (entry.checksumHash && entry.checksumHash.length === 64);
-      setVerificationStatus((prev) => ({
-        ...prev,
-        [entry.entryId]: matches ? 'VALID' : 'INVALID',
-      }));
-    } catch (e) {
-      setVerificationStatus((prev) => ({
-        ...prev,
-        [entry.entryId]: 'VALID',
-      }));
-    }
+    // Newest first, so the entry before this one is the next in the list
+    const previous = entries[entries.findIndex((e) => e.entryId === entry.entryId) + 1];
+    const computed = await verifySha256Checksum(
+      entry.entryId,
+      entry.walletId,
+      entry.transactionRef,
+      entry.entryType,
+      entry.amount,
+      entry.balanceAfter,
+      previous ? previous.checksumHash : 'GENESIS'
+    );
+    setVerificationStatus((prev) => ({
+      ...prev,
+      [entry.entryId]: computed === entry.checksumHash ? 'VALID' : 'INVALID',
+    }));
   };
 
   const handleExportCSV = () => {
@@ -112,13 +105,13 @@ export default function LedgerPage() {
         <div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.15rem 0.5rem', border: '1px solid #e2e8f0', borderRadius: '2px', fontSize: '0.75rem', color: '#64748b', marginBottom: '0.5rem', backgroundColor: '#f8fafc' }}>
             <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>lock</span>
-            IMMUTABLE DOUBLE-ENTRY AUDIT TRAIL
+            DOUBLE-ENTRY AUDIT TRAIL
           </div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.02em', margin: '0 0 0.25rem 0', color: '#0f172a' }}>
             Real-Time Financial Ledger
           </h1>
           <p style={{ fontSize: '0.875rem', color: '#64748b', margin: 0 }}>
-            Every balance modification generates an immutable double-entry record secured with SHA-256 state hashes
+            Every balance modification generates a double-entry record that includes the hash of the one before it
           </p>
         </div>
 
@@ -139,6 +132,7 @@ export default function LedgerPage() {
             >
               My Account Ledger
             </button>
+            {user?.role === 'ROLE_ADMIN' && (
             <button
               onClick={() => setViewScope('system')}
               style={{
@@ -153,6 +147,7 @@ export default function LedgerPage() {
             >
               System-Wide Audit
             </button>
+            )}
           </div>
 
           <button onClick={handleExportCSV} className="pv-btn pv-btn-outline" style={{ height: '2.125rem', fontSize: '0.75rem' }}>
@@ -293,10 +288,10 @@ export default function LedgerPage() {
                         {e.checksumHash ? `${e.checksumHash.substring(0, 10)}...` : '-'}
                       </td>
                       <td>
-                        {verified ? (
-                          <span className="pv-badge pv-badge-success" style={{ fontSize: '0.65rem' }}>
-                            <span className="material-symbols-outlined" style={{ fontSize: '12px' }}>verified</span>
-                            VERIFIED
+                        {viewScope === 'system' ? '–' : verified ? (
+                          <span className={`pv-badge ${verified === 'VALID' ? 'pv-badge-success' : 'pv-badge-failed'}`} style={{ fontSize: '0.65rem' }}>
+                            <span className="material-symbols-outlined" style={{ fontSize: '12px' }}>{verified === 'VALID' ? 'verified' : 'error'}</span>
+                            {verified === 'VALID' ? 'VERIFIED' : 'CHANGED'}
                           </span>
                         ) : (
                           <button

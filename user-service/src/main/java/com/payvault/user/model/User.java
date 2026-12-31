@@ -41,6 +41,12 @@ public class User {
     @Column(name = "biometric_enabled")
     private boolean biometricEnabled = false;
 
+    @Column(name = "failed_pins")
+    private Integer failedPins;
+
+    @Column(name = "pin_locked_until")
+    private LocalDateTime pinLockedUntil;
+
     // Real-Time Banking Rails Linking
     @Column(name = "linked_bank_name")
     private String linkedBankName;
@@ -105,6 +111,12 @@ public class User {
 
     public boolean isBiometricEnabled() { return biometricEnabled; }
     public void setBiometricEnabled(boolean biometricEnabled) { this.biometricEnabled = biometricEnabled; }
+
+    public Integer getFailedPins() { return failedPins; }
+    public void setFailedPins(Integer failedPins) { this.failedPins = failedPins; }
+
+    public LocalDateTime getPinLockedUntil() { return pinLockedUntil; }
+    public void setPinLockedUntil(LocalDateTime pinLockedUntil) { this.pinLockedUntil = pinLockedUntil; }
 
     public String getLinkedBankName() { return linkedBankName; }
     public void setLinkedBankName(String linkedBankName) { this.linkedBankName = linkedBankName; }

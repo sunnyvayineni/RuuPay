@@ -12,13 +12,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 public class UserService {
 
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
+
+    private static final long PIN_STEP_MS = 5 * 60 * 1000;
+    private static final int MAX_PIN_ATTEMPTS = 5;
+    private static final Set<String> ROLES = Set.of("ROLE_USER", "ROLE_ADMIN");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -76,7 +83,7 @@ public class UserService {
     public AuthResponse login(AuthRequest req) {
         String identifier = req.getUsernameOrEmail().trim();
         User user = userRepository.findByEmail(identifier.toLowerCase())
-                .or(() -> userRepository.findByUsername(identifier))
+                .or(() -> onlyUserNamed(identifier))
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
@@ -86,26 +93,37 @@ public class UserService {
         // Check if 2-Step Verification is enabled
         if (user.isTwoFactorEnabled()) {
             log.info("2FA challenge triggered for user: {}", user.getEmail());
-            return AuthResponse.require2FA(user.getId(), user.getEmail(), user.getUsername(), user.isBiometricEnabled());
+            return AuthResponse.require2FA(
+                    jwtUtil.generateToken(user.getId(), user.getUsername(), user.getEmail(), "ROLE_2FA", PIN_STEP_MS));
         }
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
         return new AuthResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getFullName(), user.getRole(), user.isTwoFactorEnabled(), user.isBiometricEnabled());
     }
 
+    /** The second login step. The challenge token proves that the password was right. */
     public AuthResponse verifyTwoFactor(TwoFactorVerifyRequest req) {
-        User user = userRepository.findById(req.getUserId())
+        if (!jwtUtil.validateToken(req.getChallengeToken())
+                || !"ROLE_2FA".equals(jwtUtil.extractRole(req.getChallengeToken()))) {
+            throw new IllegalArgumentException("This login has expired. Sign in again.");
+        }
+        User user = userRepository.findById(jwtUtil.extractUserId(req.getChallengeToken()))
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        if (req.isBiometricVerified()) {
-            log.info("Biometric fingerprint / faceID verified successfully for user id: {}", user.getId());
-        } else if (req.getPin() != null && user.getSecurityPin() != null) {
-            if (!passwordEncoder.matches(req.getPin(), user.getSecurityPin())) {
-                throw new IllegalArgumentException("Invalid 6-digit Security PIN");
-            }
-        } else {
-            throw new IllegalArgumentException("2-Step Verification failed: PIN or Biometric required");
+        if (user.getPinLockedUntil() != null && user.getPinLockedUntil().isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Too many wrong PINs. Try again in 15 minutes.");
         }
+        if (user.getSecurityPin() == null || !passwordEncoder.matches(req.getPin(), user.getSecurityPin())) {
+            int failed = user.getFailedPins() == null ? 1 : user.getFailedPins() + 1;
+            boolean lock = failed >= MAX_PIN_ATTEMPTS;
+            user.setFailedPins(lock ? 0 : failed);
+            user.setPinLockedUntil(lock ? LocalDateTime.now().plusMinutes(15) : null);
+            userRepository.save(user);
+            throw new IllegalArgumentException("Invalid 6-digit Security PIN");
+        }
+        user.setFailedPins(0);
+        user.setPinLockedUntil(null);
+        userRepository.save(user);
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
         return new AuthResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getFullName(), user.getRole(), user.isTwoFactorEnabled(), user.isBiometricEnabled());
@@ -116,11 +134,19 @@ public class UserService {
         User user = userRepository.findById(req.getUserId())
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
+        String pin = req.getPin() == null ? "" : req.getPin().trim();
+        if (!pin.isEmpty() && !pin.matches("\\d{6}")) {
+            throw new IllegalArgumentException("The security PIN must have 6 digits");
+        }
+        if (req.isEnable2fa() && pin.isEmpty() && user.getSecurityPin() == null) {
+            throw new IllegalArgumentException("Choose a 6-digit security PIN first");
+        }
+
         user.setTwoFactorEnabled(req.isEnable2fa());
         user.setBiometricEnabled(req.isEnableBiometric());
 
-        if (req.getPin() != null && !req.getPin().trim().isEmpty()) {
-            user.setSecurityPin(passwordEncoder.encode(req.getPin().trim()));
+        if (!pin.isEmpty()) {
+            user.setSecurityPin(passwordEncoder.encode(pin));
         }
 
         userRepository.save(user);
@@ -173,15 +199,45 @@ public class UserService {
     }
 
     public List<UserProfileResponse> searchUsers(String query) {
-        return userRepository.searchUsers(query).stream()
-                .map(u -> new UserProfileResponse(u.getId(), u.getUsername(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getCreatedAt()))
+        if (query.trim().length() < 3) {
+            return List.of();
+        }
+        return userRepository.searchUsers(query.trim()).stream()
+                .limit(10)
+                .map(u -> toProfile(u).publicPart())
                 .collect(Collectors.toList());
     }
 
     public List<UserProfileResponse> getAllUsers() {
         return userRepository.findAll().stream()
-                .map(u -> new UserProfileResponse(u.getId(), u.getUsername(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getCreatedAt()))
+                .map(this::toProfile)
                 .collect(Collectors.toList());
+    }
+
+    public List<UserProfileResponse> findExact(String identifier) {
+        String wanted = identifier.trim();
+        return userRepository.findByEmail(wanted.toLowerCase())
+                .map(user -> List.of(user))
+                .orElseGet(() -> userRepository.findAllByUsername(wanted)).stream()
+                .map(this::toProfile)
+                .collect(Collectors.toList());
+    }
+
+    public long countUsers() {
+        return userRepository.count();
+    }
+
+    /** Usernames can repeat, so a username only identifies someone when one person has it. */
+    private Optional<User> onlyUserNamed(String username) {
+        List<User> found = userRepository.findAllByUsername(username);
+        if (found.size() > 1) {
+            throw new IllegalArgumentException("Several accounts use this username. Sign in with your email.");
+        }
+        return found.stream().findFirst();
+    }
+
+    private UserProfileResponse toProfile(User u) {
+        return new UserProfileResponse(u.getId(), u.getUsername(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getCreatedAt());
     }
 
     @Transactional
@@ -203,7 +259,11 @@ public class UserService {
             user.setPhone(req.getPhone().trim());
         }
         if (req.getRole() != null && !req.getRole().isBlank()) {
-            user.setRole(req.getRole().trim());
+            String role = req.getRole().trim().toUpperCase();
+            if (!ROLES.contains(role)) {
+                throw new IllegalArgumentException("Unknown role: " + role);
+            }
+            user.setRole(role);
         }
 
         User updated = userRepository.save(user);

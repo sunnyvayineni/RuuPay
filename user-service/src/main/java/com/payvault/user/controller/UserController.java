@@ -6,9 +6,11 @@ import com.payvault.user.dto.TwoFactorSetupRequest;
 import com.payvault.user.dto.UserProfileResponse;
 import com.payvault.user.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -29,27 +31,8 @@ public class UserController {
         if (authentication == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
         }
-        Object principal = authentication.getCredentials();
-        Long userId = null;
-        if (principal instanceof Long) {
-            userId = (Long) principal;
-        } else if (authentication.getPrincipal() instanceof Long) {
-            userId = (Long) authentication.getPrincipal();
-        }
-
-        if (userId == null && authentication.getName() != null) {
-            try {
-                UserProfileResponse p = userService.searchUsers(authentication.getName()).stream().findFirst().orElse(null);
-                if (p != null) userId = p.getId();
-            } catch (Exception ignored) {}
-        }
-
-        if (userId == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "User ID not identified in token"));
-        }
-
         try {
-            UserProfileResponse profile = userService.getProfile(userId);
+            UserProfileResponse profile = userService.getProfile(callerId(authentication));
             return ResponseEntity.ok(profile);
         } catch (Exception e) {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
@@ -57,7 +40,8 @@ public class UserController {
     }
 
     @PostMapping("/2fa/setup")
-    public ResponseEntity<?> setupTwoFactor(@Valid @RequestBody TwoFactorSetupRequest request) {
+    public ResponseEntity<?> setupTwoFactor(@Valid @RequestBody TwoFactorSetupRequest request, Authentication authentication) {
+        mustOwn(authentication, request.getUserId());
         try {
             userService.setupTwoFactor(request);
             return ResponseEntity.ok(Map.of("message", "2-Step Verification settings updated successfully", "enabled", request.isEnable2fa(), "biometric", request.isEnableBiometric()));
@@ -69,7 +53,8 @@ public class UserController {
     }
 
     @PostMapping("/bank/link")
-    public ResponseEntity<?> linkBank(@Valid @RequestBody BankLinkRequest request) {
+    public ResponseEntity<?> linkBank(@Valid @RequestBody BankLinkRequest request, Authentication authentication) {
+        mustOwn(authentication, request.getUserId());
         try {
             BankDetailsResponse bank = userService.linkBankAccount(request);
             return ResponseEntity.ok(bank);
@@ -81,7 +66,8 @@ public class UserController {
     }
 
     @GetMapping("/bank/{userId}")
-    public ResponseEntity<?> getBankDetails(@PathVariable Long userId) {
+    public ResponseEntity<?> getBankDetails(@PathVariable Long userId, Authentication authentication) {
+        mustOwn(authentication, userId);
         try {
             BankDetailsResponse bank = userService.getLinkedBank(userId);
             return ResponseEntity.ok(bank);
@@ -91,9 +77,12 @@ public class UserController {
     }
 
     @GetMapping("/{userId}")
-    public ResponseEntity<?> getUserById(@PathVariable Long userId) {
+    public ResponseEntity<?> getUserById(@PathVariable Long userId, Authentication authentication) {
         try {
             UserProfileResponse profile = userService.getUserById(userId);
+            if (!isOwn(authentication, userId) && !has(authentication, "ROLE_ADMIN") && !has(authentication, "ROLE_SERVICE")) {
+                profile = profile.publicPart();
+            }
             return ResponseEntity.ok(profile);
         } catch (Exception e) {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
@@ -110,6 +99,17 @@ public class UserController {
         }
     }
 
+    /** For the other services: accounts whose email or username is exactly this. */
+    @GetMapping("/find")
+    public List<UserProfileResponse> findUsers(@RequestParam String identifier) {
+        return userService.findExact(identifier);
+    }
+
+    @GetMapping("/count")
+    public Map<String, Long> countUsers() {
+        return Map.of("count", userService.countUsers());
+    }
+
     @GetMapping("/all")
     public ResponseEntity<?> getAllUsers() {
         try {
@@ -121,7 +121,13 @@ public class UserController {
     }
 
     @PutMapping("/{userId}")
-    public ResponseEntity<?> updateUser(@PathVariable Long userId, @RequestBody com.payvault.user.dto.UserUpdateRequest request) {
+    public ResponseEntity<?> updateUser(@PathVariable Long userId, @RequestBody com.payvault.user.dto.UserUpdateRequest request, Authentication authentication) {
+        if (!has(authentication, "ROLE_ADMIN")) {
+            mustOwn(authentication, userId);
+            if (request.getRole() != null) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can change roles.");
+            }
+        }
         try {
             UserProfileResponse updated = userService.updateUser(userId, request);
             return ResponseEntity.ok(updated);
@@ -133,7 +139,10 @@ public class UserController {
     }
 
     @DeleteMapping("/{userId}")
-    public ResponseEntity<?> deleteUser(@PathVariable Long userId) {
+    public ResponseEntity<?> deleteUser(@PathVariable Long userId, Authentication authentication) {
+        if (!has(authentication, "ROLE_ADMIN")) {
+            mustOwn(authentication, userId);
+        }
         try {
             userService.deleteUser(userId);
             return ResponseEntity.ok(Map.of("message", "User with ID " + userId + " successfully deleted from database"));
@@ -141,6 +150,24 @@ public class UserController {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Deletion failed: " + e.getMessage()));
+        }
+    }
+
+    private static Long callerId(Authentication authentication) {
+        return (Long) authentication.getCredentials(); // set by JwtAuthenticationFilter
+    }
+
+    private static boolean isOwn(Authentication authentication, Long userId) {
+        return userId.equals(callerId(authentication));
+    }
+
+    private static boolean has(Authentication authentication, String role) {
+        return authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(role));
+    }
+
+    private static void mustOwn(Authentication authentication, Long userId) {
+        if (!isOwn(authentication, userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only use your own account.");
         }
     }
 }

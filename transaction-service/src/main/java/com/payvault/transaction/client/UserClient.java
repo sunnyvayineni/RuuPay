@@ -14,6 +14,6 @@ public interface UserClient {
     @GetMapping("/api/users/{userId}")
     UserProfileDto getUserById(@PathVariable("userId") Long userId);
 
-    @GetMapping("/api/users/lookup")
-    List<UserProfileDto> lookupUsers(@RequestParam("query") String query);
+    @GetMapping("/api/users/find")
+    List<UserProfileDto> findUsers(@RequestParam("identifier") String identifier);
 }
