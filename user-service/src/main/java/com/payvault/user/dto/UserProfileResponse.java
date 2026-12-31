@@ -43,4 +43,9 @@ public class UserProfileResponse {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    /** What other users may see. */
+    public UserProfileResponse publicPart() {
+        return new UserProfileResponse(id, username, null, fullName, null, null, null);
+    }
 }

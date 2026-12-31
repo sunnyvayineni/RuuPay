@@ -3,15 +3,21 @@ echo =======================================================
 echo Starting PayVault Financial Ecosystem on Windows
 echo =======================================================
 
+cd /d "%~dp0"
+
+REM The key that signs logins. It is made once, stays on this computer and is not in Git.
+if not exist .env (
+    powershell -NoProfile -Command "$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [IO.File]::WriteAllText((Join-Path (Get-Location) '.env'), 'JWT_SECRET=' + [Convert]::ToBase64String($b))"
+)
+
 REM 1. Check Docker PostgreSQL
 echo Starting PostgreSQL Container...
-docker compose up -d postgres
+docker compose up -d --wait postgres
 
-REM 2. Compile projects if jars don't exist
-if not exist "eureka-server\target\eureka-server-1.0.0.jar" (
-    echo Compiling Maven Projects...
-    call mvn clean package -DskipTests
-)
+REM 2. Compile projects
+echo Compiling Maven Projects...
+call mvn -q package -DskipTests
+if errorlevel 1 exit /b 1
 
 REM 3. Start Eureka Server (Port 9761)
 echo Starting Eureka Server (Port 9761)...
@@ -40,7 +46,7 @@ timeout /t 3 /nobreak >nul
 
 REM 8. Start Frontend (Port 9000)
 echo Starting React Frontend (Port 9000)...
-start "React-Frontend" cmd /c "cd frontend && npm install && npm run dev -- --host --port 9000"
+start "React-Frontend" cmd /c "cd frontend && npm install && npm run dev -- --strictPort"
 
 echo =======================================================
 echo All services launched!

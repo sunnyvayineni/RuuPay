@@ -7,6 +7,7 @@ import com.payvault.wallet.repository.LedgerRepository;
 import com.payvault.wallet.repository.WalletRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +49,8 @@ public class WalletService {
                     Wallet savedWallet = walletRepository.save(wallet);
 
                     if (initialBal.compareTo(BigDecimal.ZERO) > 0) {
-                        String entryId = "LED-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-                        String txRef = "INIT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+                        String entryId = "LED-" + newId();
+                        String txRef = "INIT-" + newId();
                         String checksum = ledgerHashService.computeChecksum(entryId, savedWallet.getId(), txRef, "CREDIT",
                                 initialBal, initialBal, "GENESIS");
 
@@ -73,8 +74,13 @@ public class WalletService {
     }
 
     public Wallet getWalletByUserId(Long userId) {
-        return walletRepository.findByUserId(userId)
-                .orElseGet(() -> createWallet(new WalletCreateRequest(userId, "INR", new BigDecimal("25000.00"))));
+        return walletRepository.findByUserId(userId).orElseGet(() -> {
+            try {
+                return createWallet(new WalletCreateRequest(userId, "INR", new BigDecimal("25000.00")));
+            } catch (DataIntegrityViolationException e) { // another request created it first
+                return walletRepository.findByUserId(userId).orElseThrow(() -> e);
+            }
+        });
     }
 
     public Wallet getWalletById(Long walletId) {
@@ -96,9 +102,9 @@ public class WalletService {
         wallet.setBalance(after);
         walletRepository.save(wallet);
 
-        String entryId = "LED-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String txRef = request.getReference() != null ? request.getReference() : "DEP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String prevHash = ledgerRepository.findTopByWalletIdOrderByTimestampDesc(wallet.getId())
+        String entryId = "LED-" + newId();
+        String txRef = request.getReference() != null ? request.getReference() : "DEP-" + newId();
+        String prevHash = ledgerRepository.findTopByWalletIdOrderByIdDesc(wallet.getId())
                 .map(LedgerEntry::getChecksumHash).orElse("GENESIS");
         String checksum = ledgerHashService.computeChecksum(entryId, wallet.getId(), txRef, "CREDIT", request.getAmount(), after, prevHash);
 
@@ -137,9 +143,9 @@ public class WalletService {
         wallet.setBalance(after);
         walletRepository.save(wallet);
 
-        String entryId = "LED-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String txRef = request.getReference() != null ? request.getReference() : "WTH-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String prevHash = ledgerRepository.findTopByWalletIdOrderByTimestampDesc(wallet.getId())
+        String entryId = "LED-" + newId();
+        String txRef = request.getReference() != null ? request.getReference() : "WTH-" + newId();
+        String prevHash = ledgerRepository.findTopByWalletIdOrderByIdDesc(wallet.getId())
                 .map(LedgerEntry::getChecksumHash).orElse("GENESIS");
         String checksum = ledgerHashService.computeChecksum(entryId, wallet.getId(), txRef, "DEBIT", request.getAmount(), after, prevHash);
 
@@ -168,6 +174,10 @@ public class WalletService {
         Wallet wallet = walletRepository.findByUserIdForUpdate(req.getUserId())
                 .orElseGet(() -> createWallet(new WalletCreateRequest(req.getUserId(), "INR", BigDecimal.ZERO)));
 
+        if (!"ACTIVE".equalsIgnoreCase(wallet.getStatus())) {
+            throw new IllegalStateException("Wallet status is " + wallet.getStatus() + " and cannot be used");
+        }
+
         BigDecimal before = wallet.getBalance();
         BigDecimal after = before.add(req.getAmount());
         wallet.setBalance(after);
@@ -177,9 +187,9 @@ public class WalletService {
         String mode = req.getPaymentMode() != null ? req.getPaymentMode().toUpperCase() : "IMPS";
         String bank = req.getBankName() != null ? req.getBankName() : "Linked Bank Account";
 
-        String entryId = "LED-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String entryId = "LED-" + newId();
         String txRef = "BNK-LOAD-" + utr;
-        String prevHash = ledgerRepository.findTopByWalletIdOrderByTimestampDesc(wallet.getId())
+        String prevHash = ledgerRepository.findTopByWalletIdOrderByIdDesc(wallet.getId())
                 .map(LedgerEntry::getChecksumHash).orElse("GENESIS");
         String checksum = ledgerHashService.computeChecksum(entryId, wallet.getId(), txRef, "CREDIT", req.getAmount(), after, prevHash);
 
@@ -212,6 +222,10 @@ public class WalletService {
         Wallet wallet = walletRepository.findByUserIdForUpdate(req.getUserId())
                 .orElseThrow(() -> new IllegalArgumentException("Wallet not found for user: " + req.getUserId()));
 
+        if (!"ACTIVE".equalsIgnoreCase(wallet.getStatus())) {
+            throw new IllegalStateException("Wallet status is " + wallet.getStatus() + " and cannot be used");
+        }
+
         if (wallet.getBalance().compareTo(req.getAmount()) < 0) {
             throw new IllegalArgumentException("Insufficient funds. Available: ₹" + wallet.getBalance() + ", Requested payout: ₹" + req.getAmount());
         }
@@ -225,9 +239,9 @@ public class WalletService {
         String mode = req.getPaymentMode() != null ? req.getPaymentMode().toUpperCase() : "IMPS";
         String bank = req.getBankName() != null ? req.getBankName() : "Destination Bank Account";
 
-        String entryId = "LED-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String entryId = "LED-" + newId();
         String txRef = "BNK-PAYOUT-" + utr;
-        String prevHash = ledgerRepository.findTopByWalletIdOrderByTimestampDesc(wallet.getId())
+        String prevHash = ledgerRepository.findTopByWalletIdOrderByIdDesc(wallet.getId())
                 .map(LedgerEntry::getChecksumHash).orElse("GENESIS");
         String checksum = ledgerHashService.computeChecksum(entryId, wallet.getId(), txRef, "DEBIT", req.getAmount(), after, prevHash);
 
@@ -273,6 +287,17 @@ public class WalletService {
         Wallet senderWallet = request.getSenderUserId().equals(firstUserId) ? firstLocked : secondLocked;
         Wallet recipientWallet = request.getRecipientUserId().equals(firstUserId) ? firstLocked : secondLocked;
 
+        // Both wallets are locked, so a repeated request waits here and then finds the first one's entries
+        List<LedgerEntry> earlier = ledgerRepository.findByTransactionRef(request.getTransactionRef());
+        LedgerEntry debit = entryOf(earlier, senderWallet, "DEBIT");
+        LedgerEntry credit = entryOf(earlier, recipientWallet, "CREDIT");
+        if (debit != null && credit != null) {
+            log.info("Transfer {} was already paid", request.getTransactionRef());
+            return new TransferResult(true, request.getTransactionRef(), senderWallet.getId(), recipientWallet.getId(),
+                    debit.getAmount(), debit.getBalanceAfter(), debit.getEntryId(), credit.getEntryId(),
+                    debit.getTimestamp(), "Transfer was already executed");
+        }
+
         if (!"ACTIVE".equalsIgnoreCase(senderWallet.getStatus())) {
             throw new IllegalStateException("Sender wallet is " + senderWallet.getStatus());
         }
@@ -292,8 +317,8 @@ public class WalletService {
         senderWallet.setBalance(senderAfter);
         walletRepository.save(senderWallet);
 
-        String debitEntryId = "LED-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String senderPrevHash = ledgerRepository.findTopByWalletIdOrderByTimestampDesc(senderWallet.getId())
+        String debitEntryId = "LED-" + newId();
+        String senderPrevHash = ledgerRepository.findTopByWalletIdOrderByIdDesc(senderWallet.getId())
                 .map(LedgerEntry::getChecksumHash).orElse("GENESIS");
         String debitChecksum = ledgerHashService.computeChecksum(debitEntryId, senderWallet.getId(),
                 request.getTransactionRef(), "DEBIT", request.getAmount(), senderAfter, senderPrevHash);
@@ -317,8 +342,8 @@ public class WalletService {
         recipientWallet.setBalance(recipientAfter);
         walletRepository.save(recipientWallet);
 
-        String creditEntryId = "LED-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String recipientPrevHash = ledgerRepository.findTopByWalletIdOrderByTimestampDesc(recipientWallet.getId())
+        String creditEntryId = "LED-" + newId();
+        String recipientPrevHash = ledgerRepository.findTopByWalletIdOrderByIdDesc(recipientWallet.getId())
                 .map(LedgerEntry::getChecksumHash).orElse("GENESIS");
         String creditChecksum = ledgerHashService.computeChecksum(creditEntryId, recipientWallet.getId(),
                 request.getTransactionRef(), "CREDIT", request.getAmount(), recipientAfter, recipientPrevHash);
@@ -354,12 +379,26 @@ public class WalletService {
         );
     }
 
+    private static LedgerEntry entryOf(List<LedgerEntry> entries, Wallet wallet, String type) {
+        return entries.stream()
+                .filter(e -> e.getWalletId().equals(wallet.getId()) && e.getEntryType().equals(type))
+                .findFirst().orElse(null);
+    }
+
+    private static String newId() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
+    }
+
+    public long countLedgerEntries() {
+        return ledgerRepository.count();
+    }
+
     public List<LedgerEntry> getLedgerForWallet(Long walletId) {
-        return ledgerRepository.findByWalletIdOrderByTimestampDesc(walletId);
+        return ledgerRepository.findByWalletIdOrderByIdDesc(walletId);
     }
 
     public List<LedgerEntry> getAllRecentLedgerEntries() {
-        return ledgerRepository.findTop50ByOrderByTimestampDesc();
+        return ledgerRepository.findTop50ByOrderByIdDesc();
     }
 
     public List<Wallet> getAllWallets() {
@@ -377,9 +416,9 @@ public class WalletService {
             wallet.setBalance(after);
 
             // Record ledger adjustment
-            String entryId = "LED-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            String txRef = "ADJ-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            String prevHash = ledgerRepository.findTopByWalletIdOrderByTimestampDesc(wallet.getId())
+            String entryId = "LED-" + newId();
+            String txRef = "ADJ-" + newId();
+            String prevHash = ledgerRepository.findTopByWalletIdOrderByIdDesc(wallet.getId())
                     .map(LedgerEntry::getChecksumHash).orElse("GENESIS");
             String type = after.compareTo(before) >= 0 ? "CREDIT" : "DEBIT";
             BigDecimal diff = after.subtract(before).abs();
@@ -424,7 +463,7 @@ public class WalletService {
     public Map<String, Object> verifyLedgerIntegrity(Long walletId) {
         Wallet wallet = walletRepository.findById(walletId)
                 .orElseThrow(() -> new IllegalArgumentException("Wallet not found with id: " + walletId));
-        List<LedgerEntry> entries = ledgerRepository.findByWalletIdOrderByTimestampAsc(walletId);
+        List<LedgerEntry> entries = ledgerRepository.findByWalletIdOrderByIdAsc(walletId);
         if (entries.isEmpty()) {
             return Map.of(
                     "walletId", walletId,
@@ -459,6 +498,18 @@ public class WalletService {
                 );
             }
             expectedPrevHash = e.getChecksumHash();
+        }
+
+        BigDecimal ledgerBalance = entries.get(entries.size() - 1).getBalanceAfter();
+        if (wallet.getBalance().compareTo(ledgerBalance) != 0) {
+            return Map.of(
+                    "walletId", walletId,
+                    "accountNumber", wallet.getAccountNumber(),
+                    "verified", false,
+                    "ledgerBalance", ledgerBalance,
+                    "walletBalance", wallet.getBalance(),
+                    "status", "BALANCE_MISMATCH"
+            );
         }
 
         return Map.of(

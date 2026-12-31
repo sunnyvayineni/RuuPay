@@ -2,35 +2,25 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getCurrentUser, api } from '../services/api';
 
+function StatusBadge({ up }) {
+  if (up === null) return <span className="pv-badge pv-badge-pending">CHECKING</span>;
+  return <span className={`pv-badge ${up ? 'pv-badge-success' : 'pv-badge-failed'}`}>{up ? 'UP' : 'DOWN'}</span>;
+}
+
 export default function HomePage() {
   const user = getCurrentUser();
 
-  const [clusterHealth, setClusterHealth] = useState(null);
-  const [stats, setStats] = useState({ users: 0, transactions: 0, ledgerRecords: 0 });
+  const [stats, setStats] = useState(null); // null in a field: that service did not answer
   const [testingHealth, setTestingHealth] = useState(false);
 
   const checkHealthAndStats = async () => {
     setTestingHealth(true);
-    try {
-      const [health, users, txs, ledger] = await Promise.all([
-        api.getSystemHealth(),
-        api.getAllUsers().catch(() => []),
-        api.getAllTransactions().catch(() => []),
-        api.getRecentLedger().catch(() => []),
-      ]);
-
-      setClusterHealth(health);
-      setStats({
-        users: users.length,
-        transactions: txs.length,
-        ledgerRecords: ledger.length,
-      });
-    } catch (e) {
-      console.warn('Health check caught:', e);
-    } finally {
-      setTestingHealth(false);
-    }
+    setStats(await api.getSystemStatus());
+    setTestingHealth(false);
   };
+
+  // The services are only reachable through the gateway and Eureka, so one answer proves both work
+  const anyUp = stats && Object.values(stats).some((value) => value !== null);
 
   useEffect(() => {
     checkHealthAndStats();
@@ -43,13 +33,13 @@ export default function HomePage() {
       <div style={{ maxWidth: '850px', marginBottom: '3.5rem' }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.25rem 0.65rem', border: '1px solid #e2e8f0', borderRadius: '4px', fontSize: '0.8125rem', color: '#475569', marginBottom: '1.25rem', backgroundColor: '#f8fafc' }}>
           <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>verified_user</span>
-          PS020 Architecture Standard • Production Ecosystem
+          Java 17 • Spring Cloud microservices
         </div>
         <h1 style={{ fontSize: '2.75rem', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, color: '#0f172a', margin: '0 0 1.25rem 0' }}>
           Fault-Tolerant Digital Wallet &amp; Real-Time Financial Ledger
         </h1>
         <p style={{ fontSize: '1.125rem', color: '#475569', lineHeight: 1.6, margin: '0 0 2rem 0' }}>
-          PayVault Financial provides high-volume, peer-to-peer balance management and instant double-entry transactional accounting with cryptographic SHA-256 ledger integrity.
+          PayVault Financial is a demo wallet: send money to other users, with every debit and credit recorded in a ledger chained by SHA-256 hashes.
         </p>
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
           {user ? (
@@ -69,7 +59,7 @@ export default function HomePage() {
           )}
           <Link to="/ledger" className="pv-btn pv-btn-secondary" style={{ height: '2.75rem', padding: '0 1.25rem', fontSize: '0.9375rem' }}>
             <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>receipt_long</span>
-            Public Ledger Audit
+            My Ledger
           </Link>
         </div>
       </div>
@@ -78,13 +68,13 @@ export default function HomePage() {
       <div style={{ border: '1px solid #e2e8f0', backgroundColor: '#ffffff', padding: '1.5rem 2rem', marginBottom: '3.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem' }}>
         <div>
           <div style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Active Verified Users
+            Registered Users
           </div>
           <div className="font-mono" style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a', marginTop: '0.25rem' }}>
-            {stats.users}
+            {stats?.users ?? '–'}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#166534' }}>
-            ● Dynamic PostgreSQL Registry
+            ● Stored in PostgreSQL
           </div>
         </div>
 
@@ -93,7 +83,7 @@ export default function HomePage() {
             Orchestrated P2P Transfers
           </div>
           <div className="font-mono" style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a', marginTop: '0.25rem' }}>
-            {stats.transactions}
+            {stats?.transactions ?? '–'}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#166534' }}>
             ● Idempotent Transactions
@@ -105,24 +95,13 @@ export default function HomePage() {
             Ledger Audit Records
           </div>
           <div className="font-mono" style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a', marginTop: '0.25rem' }}>
-            {stats.ledgerRecords}
+            {stats?.ledgerRecords ?? '–'}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#166534' }}>
             ● SHA-256 State Verification
           </div>
         </div>
 
-        <div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Balance Guarantee
-          </div>
-          <div className="font-mono" style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a', marginTop: '0.25rem' }}>
-            100.00%
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#166534' }}>
-            ● Pessimistic Lock Protected
-          </div>
-        </div>
       </div>
 
       {/* Core Architecture Pillars */}
@@ -141,7 +120,7 @@ export default function HomePage() {
               Strict Balance Consistency
             </h3>
             <p style={{ fontSize: '0.875rem', color: '#64748b', lineHeight: 1.5, margin: 0 }}>
-              Pessimistic database write locks prevent concurrent balance overdrafts and guarantee zero double-spending during high-volume spikes.
+              Pessimistic database write locks prevent concurrent balance overdrafts and guarantee zero double-spending when many requests arrive at once.
             </p>
           </div>
 
@@ -165,7 +144,7 @@ export default function HomePage() {
               Cryptographic Audit Ledger
             </h3>
             <p style={{ fontSize: '0.875rem', color: '#64748b', lineHeight: 1.5, margin: 0 }}>
-              Immutable double-entry book balancing with chained SHA-256 checksum hashes recorded on every debit and credit.
+              Double-entry book balancing with chained SHA-256 checksum hashes recorded on every debit and credit.
             </p>
           </div>
 
@@ -200,7 +179,7 @@ export default function HomePage() {
           <div style={{ border: '1px solid #e2e8f0', padding: '1rem', backgroundColor: '#ffffff' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Discovery</span>
-              <span className="pv-badge pv-badge-success">ONLINE</span>
+              <StatusBadge up={anyUp} />
             </div>
             <div style={{ fontWeight: 600, fontSize: '0.9375rem', marginTop: '0.5rem' }}>Eureka Server</div>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Port: 9761</div>
@@ -209,7 +188,7 @@ export default function HomePage() {
           <div style={{ border: '1px solid #e2e8f0', padding: '1rem', backgroundColor: '#ffffff' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Gateway</span>
-              <span className="pv-badge pv-badge-success">ROUTING</span>
+              <StatusBadge up={anyUp} />
             </div>
             <div style={{ fontWeight: 600, fontSize: '0.9375rem', marginTop: '0.5rem' }}>Spring Cloud Gateway</div>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Port: 9080 (lb://)</div>
@@ -218,9 +197,7 @@ export default function HomePage() {
           <div style={{ border: '1px solid #e2e8f0', padding: '1rem', backgroundColor: '#ffffff' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Auth &amp; User</span>
-              <span className={`pv-badge ${clusterHealth?.userService?.status === 'UP' ? 'pv-badge-success' : 'pv-badge-pending'}`}>
-                {clusterHealth?.userService?.status || 'UP'}
-              </span>
+              <StatusBadge up={stats && stats.users !== null} />
             </div>
             <div style={{ fontWeight: 600, fontSize: '0.9375rem', marginTop: '0.5rem' }}>User Service</div>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Port: 9081</div>
@@ -229,9 +206,7 @@ export default function HomePage() {
           <div style={{ border: '1px solid #e2e8f0', padding: '1rem', backgroundColor: '#ffffff' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Wallet &amp; Ledger</span>
-              <span className={`pv-badge ${clusterHealth?.walletService?.status === 'UP' ? 'pv-badge-success' : 'pv-badge-pending'}`}>
-                {clusterHealth?.walletService?.status || 'UP'}
-              </span>
+              <StatusBadge up={stats && stats.ledgerRecords !== null} />
             </div>
             <div style={{ fontWeight: 600, fontSize: '0.9375rem', marginTop: '0.5rem' }}>Wallet Service</div>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Port: 9082</div>
@@ -240,9 +215,7 @@ export default function HomePage() {
           <div style={{ border: '1px solid #e2e8f0', padding: '1rem', backgroundColor: '#ffffff' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Transactions</span>
-              <span className={`pv-badge ${clusterHealth?.transactionService?.status === 'UP' ? 'pv-badge-success' : 'pv-badge-pending'}`}>
-                {clusterHealth?.transactionService?.status || 'UP'}
-              </span>
+              <StatusBadge up={stats && stats.transactions !== null} />
             </div>
             <div style={{ fontWeight: 600, fontSize: '0.9375rem', marginTop: '0.5rem' }}>Transaction Service</div>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Port: 9083</div>

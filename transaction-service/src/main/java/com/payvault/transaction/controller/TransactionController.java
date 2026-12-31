@@ -2,9 +2,12 @@ package com.payvault.transaction.controller;
 
 import com.payvault.transaction.dto.TransactionResponse;
 import com.payvault.transaction.dto.TransferRequest;
+import com.payvault.transaction.security.Caller;
 import com.payvault.transaction.service.TransactionService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,19 +25,28 @@ public class TransactionController {
     }
 
     @PostMapping("/transfer")
-    public ResponseEntity<?> transfer(@Valid @RequestBody TransferRequest request) {
+    public ResponseEntity<?> transfer(@Valid @RequestBody TransferRequest request, @AuthenticationPrincipal Jwt caller) {
+        Caller.mustOwn(caller, request.getSenderUserId());
         try {
             TransactionResponse response = transactionService.processTransfer(request);
-            return ResponseEntity.ok(response);
+            return switch (response.getStatus()) {
+                case "FAILED" -> ResponseEntity.badRequest().body(Map.of("error", response.getFailureReason(),
+                        "status", "FAILED", "transactionRef", response.getTransactionRef()));
+                case "PENDING" -> ResponseEntity.accepted().body(response);
+                default -> ResponseEntity.ok(response);
+            };
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(503).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Transaction processing error: " + e.getMessage()));
         }
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<?> getUserTransactions(@PathVariable Long userId) {
+    public ResponseEntity<?> getUserTransactions(@PathVariable Long userId, @AuthenticationPrincipal Jwt caller) {
+        Caller.mustOwnOrBeAdmin(caller, userId);
         try {
             List<TransactionResponse> list = transactionService.getUserTransactions(userId);
             return ResponseEntity.ok(list);
@@ -44,13 +56,22 @@ public class TransactionController {
     }
 
     @GetMapping("/{ref}")
-    public ResponseEntity<?> getTransactionByRef(@PathVariable String ref) {
+    public ResponseEntity<?> getTransactionByRef(@PathVariable String ref, @AuthenticationPrincipal Jwt caller) {
         try {
             TransactionResponse res = transactionService.getTransactionByRef(ref);
+            if (!Caller.isAdmin(caller) && !Caller.owns(caller, res.getSenderUserId())
+                    && !Caller.owns(caller, res.getRecipientUserId())) {
+                throw new IllegalArgumentException("Transaction not found with ref: " + ref);
+            }
             return ResponseEntity.ok(res);
         } catch (Exception e) {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
         }
+    }
+
+    @GetMapping("/count")
+    public Map<String, Long> countTransactions() {
+        return Map.of("count", transactionService.countTransactions());
     }
 
     @GetMapping("/all")

@@ -7,7 +7,7 @@ export const getCurrentUser = () => {
   if (!userStr) return null;
   try {
     return JSON.parse(userStr);
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -36,7 +36,7 @@ export const decodeJwt = (token) => {
         .join('')
     );
     return JSON.parse(jsonPayload);
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -75,7 +75,14 @@ const request = async (endpoint, options = {}) => {
 
   if (!response.ok) {
     const errorMsg = (data && data.error) || (data && data.message) || `Request failed with status ${response.status}`;
-    throw new Error(errorMsg);
+    if (response.status === 401 && token) {
+      // The session ended: sign in again
+      clearAuthSession();
+      window.location.assign('/login');
+    }
+    const error = new Error(errorMsg);
+    error.status = response.status;
+    throw error;
   }
 
   return data;
@@ -85,10 +92,11 @@ export const api = {
   // Auth & Profile
   register: (payload) => request('/api/users/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload) => request('/api/users/login', { method: 'POST', body: JSON.stringify(payload) }),
+  verifyPin: (challengeToken, pin) =>
+    request('/api/users/2fa/verify', { method: 'POST', body: JSON.stringify({ challengeToken, pin }) }),
   getProfile: () => request('/api/users/profile'),
   getUserById: (userId) => request(`/api/users/${userId}`),
   searchUsers: (query) => request(`/api/users/lookup?query=${encodeURIComponent(query)}`),
-  getAllUsers: () => request('/api/users/all'),
 
   // Wallet
   getWallet: (userId) => request(`/api/wallets/user/${userId}`),
@@ -111,44 +119,22 @@ export const api = {
     }),
   getUserTransactions: (userId) => request(`/api/transactions/user/${userId}`),
   getTransaction: (ref) => request(`/api/transactions/${ref}`),
-  getAllTransactions: () => request('/api/transactions/all'),
 
   // Financial Ledger
   getWalletLedger: (walletId) => request(`/api/ledger/wallet/${walletId}`),
   getRecentLedger: () => request('/api/ledger/recent'),
 
-  // System Health Aggregator
-  getSystemHealth: async () => {
-    const results = {
-      eureka: { status: 'UP', port: 9761 },
-      gateway: { status: 'UP', port: 9080 },
-      userService: { status: 'UNKNOWN', port: 9081 },
-      walletService: { status: 'UNKNOWN', port: 9082 },
-      transactionService: { status: 'UNKNOWN', port: 9083 },
-      database: { status: 'UP', port: 5433 },
-    };
-
-    try {
-      await request('/api/users/all');
-      results.userService.status = 'UP';
-    } catch (e) {
-      results.userService.status = 'DOWN';
-    }
-
-    try {
-      await request('/api/ledger/recent');
-      results.walletService.status = 'UP';
-    } catch (e) {
-      results.walletService.status = 'DOWN';
-    }
-
-    try {
-      await request('/api/transactions/all');
-      results.transactionService.status = 'UP';
-    } catch (e) {
-      results.transactionService.status = 'DOWN';
-    }
-
-    return results;
+  // Public numbers for the home page. A service that does not answer counts as DOWN.
+  getSystemStatus: async () => {
+    const count = (path) =>
+      request(path)
+        .then((data) => data.count)
+        .catch(() => null);
+    const [users, transactions, ledgerRecords] = await Promise.all([
+      count('/api/users/count'),
+      count('/api/transactions/count'),
+      count('/api/ledger/count'),
+    ]);
+    return { users, transactions, ledgerRecords };
   },
 };

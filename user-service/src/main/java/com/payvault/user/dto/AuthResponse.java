@@ -2,6 +2,7 @@ package com.payvault.user.dto;
 
 public class AuthResponse {
     private String token;
+    private String challengeToken;
     private String type = "Bearer";
     private Long id;
     private String username;
@@ -34,16 +35,16 @@ public class AuthResponse {
         this.biometricEnabled = biometricEnabled;
     }
 
-    public static AuthResponse require2FA(Long id, String email, String username, boolean biometricEnabled) {
+    /** The password was right, but the PIN is still needed. */
+    public static AuthResponse require2FA(String challengeToken) {
         AuthResponse res = new AuthResponse();
-        res.setId(id);
-        res.setEmail(email);
-        res.setUsername(username);
+        res.challengeToken = challengeToken;
         res.setTwoFactorRequired(true);
         res.setTwoFactorEnabled(true);
-        res.setBiometricEnabled(biometricEnabled);
         return res;
     }
+
+    public String getChallengeToken() { return challengeToken; }
 
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }

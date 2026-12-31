@@ -1,7 +1,9 @@
 package com.payvault.transaction.dto;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 public class TransferRequest {
@@ -15,10 +17,13 @@ public class TransferRequest {
 
     @NotNull(message = "Amount is required")
     @DecimalMin(value = "0.01", message = "Transfer amount must be at least 0.01")
+    @Digits(integer = 12, fraction = 2, message = "Amount can have at most 2 decimals")
     private BigDecimal amount;
 
+    @Size(max = 128)
     private String idempotencyKey;
 
+    @Size(max = 140, message = "Description can have at most 140 characters")
     private String description;
 
     public TransferRequest() {}

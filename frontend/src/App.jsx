@@ -54,7 +54,14 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-            <Route path="/ledger" element={<LedgerPage />} />
+            <Route
+              path="/ledger"
+              element={
+                <ProtectedRoute>
+                  <LedgerPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/profile"
               element={

@@ -42,3 +42,6 @@ Thumbs.db
 
 # Docker local data
 postgres-data/
+
+# Secrets
+.env
