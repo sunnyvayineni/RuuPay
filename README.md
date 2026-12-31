@@ -1,82 +1,70 @@
-# PayVault Financial: Fault-Tolerant Digital Wallet & Real-Time Financial Ledger System
+# Fault-Tolerant Digital Payment App
 
-## Business Context (PS020)
-PayVault Financial is a fault-tolerant digital wallet and real-time financial ledger system ecosystem. It guarantees:
-- **Absolute Transaction Security**: JWT authentication (HMAC SHA-256) & BCrypt password protection.
-- **Strict Balance Consistency**: Pessimistic write locking on database balances to prevent overdrafts, race conditions, and double-spending.
-- **Instant Account Debits/Credits**: Real-time peer-to-peer (P2P) fund transfers orchestrated across microservices.
-- **Fault-Tolerant Financial Ledger**: Chained **SHA-256 cryptographic checksum hashes** recording every debit and credit immutably.
-- **Microservices Architecture (9000-Series Ports)**: Eureka Service Discovery (:9761), Spring Cloud Gateway (:9080) with load balancing (`lb://...`), User Service (:9081), Wallet Service (:9082), and Transaction Service (:9083).
-- **PostgreSQL Database**: Dedicated databases per domain (`payvault_user_db`, `payvault_wallet_db`, `payvault_transaction_db`).
-- **React Frontend**: Modern responsive UI with mobile drawer menu, zero gradients, flat crisp borders, live JWT token inspector, and real-time bank rails simulation on port :9000.
+PayVault is a demo digital wallet built from Spring Boot microservices. Users send money to each other, and a payment is neither lost nor paid twice when a service crashes in the middle. The money and the bank transfers are simulated.
 
----
+## What happens when something fails
 
-## Architecture Diagram
+| Problem | What the app does |
+|---|---|
+| The user clicks twice, or the browser repeats a request | The idempotency key finds the first payment. It is not paid again. |
+| `wallet-service` is down | The payment is saved as `PENDING` and finished when the service is back. |
+| The answer from `wallet-service` gets lost | The request is repeated with the same reference. `wallet-service` pays each reference once. |
+| Many payments at the same moment | Wallet rows are locked in a fixed order, so balances stay exact without deadlocks. |
+| Someone edits the ledger in the database | The hash chain no longer matches, and the ledger check reports it. |
+
+`e2e-test.mjs` tests these on the running app, except lost answers and ledger edits, which the Java tests cover. It stops `wallet-service` in the middle of a payment.
+
+## Architecture
 
 ```
-                 [ React Client (Vite : 9000) ]
-                               │
-                               ▼
-            [ API Gateway (Spring Cloud Gateway : 9080) ]
-                               │
-           ┌───────────────────┼───────────────────┐
-           ▼                   ▼                   ▼
-    [ User Service ]    [ Wallet Service ]   [ Transaction Service ]
-      (Port 9081)         (Port 9082)          (Port 9083)
-           │                   │                   │
-           └───────────────────┼───────────────────┘
-                               ▼
-                  [ Eureka Server (Port 9761) ]
+React website :9000
+       |
+API gateway :9080  <-- finds services through -->  Eureka :9761
+       |
+       |-- user-service :9081          accounts, login, 2-step PIN
+       |-- wallet-service :9082        balances, ledger
+       `-- transaction-service :9083   payments, retries
+                    |
+             PostgreSQL :5433 (one database per service)
 ```
 
----
+Java 17, Spring Boot 3, Spring Cloud (Gateway, Eureka, OpenFeign), PostgreSQL 16, React 19 with Vite.
 
-## Microservices Breakdown (9000-Series Ports)
+## Run it
 
-| Service | Port | Database | Primary Responsibilities | Swagger UI |
-|---|---|---|---|---|
-| **Eureka Server** | `9761` | None | Service discovery & registry | None |
-| **API Gateway** | `9080` | None | Dynamic routing, load balancing (`lb://`), CORS | Root `:9080/` |
-| **User Service** | `9081` | `payvault_user_db` | User registration, JWT auth, 2FA, Biometrics, Bank Linking | `:9081/swagger-ui/index.html` |
-| **Wallet Service** | `9082` | `payvault_wallet_db` | Balances, pessimistic locking, bank deposit/payout, SHA-256 ledger | `:9082/swagger-ui/index.html` |
-| **Transaction Service** | `9083` | `payvault_transaction_db` | P2P transfer orchestration, idempotency key enforcement | `:9083/swagger-ui/index.html` |
-| **Frontend** | `9000` | None (Calls Gateway) | React (Vite), Mobile Responsive UI | [http://localhost:9000](http://localhost:9000) |
+You need Docker, Java 17, Maven and Node 22.
 
----
-
-## Getting Started
-
-### 1. Prerequisites
-- Java 17+
-- Maven 3.8+
-- Node.js 18+ & npm
-- Docker (for PostgreSQL container)
-
-### 2. Start PostgreSQL
 ```bash
-docker compose up -d postgres
+./start-all.sh     # Windows: start-all.bat
+./stop-all.sh      # Windows: stop-all.bat
 ```
-The database listens on port `5433` with 3 microservice databases: `payvault_user_db`, `payvault_wallet_db`, and `payvault_transaction_db`.
 
-### 3. Build and Launch All Services
+Open http://localhost:9000 and create two accounts. Each one starts with ₹25,000 of play money.
+
+The first start creates `.env` with a private `JWT_SECRET`. To run a service from an IDE, run the start script once first.
+
+## Test it
+
 ```bash
-./start-all.sh
+mvn verify                             # Java tests, no database needed
+./start-all.sh && node e2e-test.mjs    # the whole app, with a crash
+npm install --no-save playwright-core && node website-test.mjs   # the website, needs Chrome
 ```
 
-To stop all background processes:
-```bash
-./stop-all.sh
-```
+GitHub runs all of them on every push. For Postman, import `PayVault_API_Collection.json`. Each service also has API documentation at `/swagger-ui/index.html`.
 
----
+## Security
 
-## Live Endpoints
+- Passwords and PINs are stored as BCrypt hashes.
+- Every service checks the signed login token (JWT). Users reach only their own wallet, ledger and payments.
+- Calls between services carry their own short-lived token.
+- With 2-step login, five wrong PINs lock the second step for 15 minutes.
 
-- **React Web Application**: [http://localhost:9000/](http://localhost:9000/)
-- **Eureka Dashboard**: [http://localhost:9761/](http://localhost:9761/)
-- **API Gateway**: [http://localhost:9080/](http://localhost:9080/)
-  - User API: `http://localhost:9080/api/users/**`
-  - Wallet API: `http://localhost:9080/api/wallets/**`
-  - Ledger API: `http://localhost:9080/api/ledger/**`
-  - Transaction API: `http://localhost:9080/api/transactions/**`
+To make an account an admin, run `UPDATE users SET role = 'ROLE_ADMIN' WHERE email = '...'` in `payvault_user_db` and sign in again.
+
+## Limits
+
+- `PENDING` payments are retried by one `transaction-service`. Several copies would need a shared lock.
+- If `wallet-service` refuses a repeated request while the first one is still on its way, the payment could be marked `FAILED` although it is paid later. Recording refusals in `wallet-service` would close this gap.
+- Wrong passwords are not limited.
+- Existing tokens work until they expire after 24 hours, even if the account is deleted.
