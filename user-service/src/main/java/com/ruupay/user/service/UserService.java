@@ -6,6 +6,7 @@ import com.ruupay.user.model.User;
 import com.ruupay.user.repository.UserRepository;
 import com.ruupay.user.security.JwtUtil;
 import com.ruupay.user.security.LoginAttemptLimiter;
+import com.ruupay.user.security.TooManyAttemptsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -185,7 +186,12 @@ public class UserService {
         log.info("User {} changed the payment PIN", userId);
     }
 
-    /** Called by transaction-service before money moves. */
+    /**
+     * Called by transaction-service before money moves. One transaction from counting to comparing, so
+     * payments of one person that arrive together are checked one after the other: right PINs never use
+     * up the attempts. Wrong ones are saved, although this method throws.
+     */
+    @Transactional(noRollbackFor = {IllegalArgumentException.class, TooManyAttemptsException.class})
     public void checkPaymentPin(Long userId, String pin) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
