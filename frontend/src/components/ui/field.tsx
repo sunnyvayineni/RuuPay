@@ -45,12 +45,12 @@ export function PasswordField(props: Props) {
 
 const QUICK = [100, 500, 1000, 5000];
 
-export function AmountField({ value, onValue, label = 'Amount' }: { value: string; onValue: (value: string) => void; label?: string }) {
+export function AmountField({ value, onValue, quick = QUICK }: { value: string; onValue: (value: string) => void; quick?: number[] }) {
   const id = useId();
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
-        {label}
+        Amount
       </label>
       <div className="flex h-16 items-center rounded-xl border border-line bg-surface px-4 transition-colors focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10 hover:border-muted/50">
         <span className="mr-2 text-2xl font-medium text-muted">₹</span>
@@ -65,8 +65,8 @@ export function AmountField({ value, onValue, label = 'Amount' }: { value: strin
           className="w-full bg-transparent text-3xl font-semibold tracking-tight tabular-nums placeholder:text-muted/40 focus:outline-none"
         />
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-2">
-        {QUICK.map((amount) => (
+      <div className="mt-2.5 flex flex-wrap gap-2 empty:hidden">
+        {quick.map((amount) => (
           <button
             key={amount}
             type="button"

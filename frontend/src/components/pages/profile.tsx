@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import { SetPin } from '@/components/set-pin';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
@@ -22,7 +23,10 @@ export function ProfilePage() {
       {me ? (
         <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
           <Details me={me} />
-          <TwoSteps me={me} />
+          <div className="grid grid-cols-1 gap-5">
+            <PaymentPin me={me} />
+            <TwoSteps me={me} />
+          </div>
         </div>
       ) : (
         <Skeleton className="h-72 rounded-card" />
@@ -53,7 +57,7 @@ function Details({ me }: { me: Profile }) {
         <div className="min-w-0">
           <p className="truncate text-lg font-semibold tracking-tight">{me.fullName}</p>
           <p className="truncate text-sm text-muted">
-            @{me.username} · since {shortDate(me.createdAt)}
+            {me.payId}@ruupay · since {shortDate(me.createdAt)}
           </p>
         </div>
       </div>
@@ -70,6 +74,23 @@ function Details({ me }: { me: Profile }) {
   );
 }
 
+function PaymentPin({ me }: { me: Profile }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card>
+      <CardHeader title="Payment PIN" text="Every payment needs these 4 digits. After five wrong tries, payments pause for 15 minutes.">
+        <Badge tone={me.paymentPinSet ? 'good' : 'wait'}>{me.paymentPinSet ? 'Set' : 'Missing'}</Badge>
+      </CardHeader>
+      <Button look={me.paymentPinSet ? 'outline' : 'primary'} onClick={() => setOpen(true)}>
+        {me.paymentPinSet ? 'Change payment PIN' : 'Set up payment PIN'}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen} title="Payment PIN" text="Do not use your birth year or 1234.">
+        <SetPin onDone={() => setOpen(false)} />
+      </Dialog>
+    </Card>
+  );
+}
+
 function TwoSteps({ me }: { me: Profile }) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -79,7 +100,7 @@ function TwoSteps({ me }: { me: Profile }) {
     onSuccess: async (_, pin) => {
       await client.invalidateQueries({ queryKey: ['profile'] });
       setOpen(false);
-      toast.success(pin === null ? 'PIN turned off' : 'PIN turned on');
+      toast.success(pin === null ? 'Sign-in code turned off' : 'Sign-in code turned on');
     },
   });
 
@@ -90,7 +111,7 @@ function TwoSteps({ me }: { me: Profile }) {
 
   return (
     <Card>
-      <CardHeader title="PIN when signing in" text="With a PIN, a stolen password is not enough to open your wallet.">
+      <CardHeader title="Code when signing in" text="With a second code, a stolen password is not enough to open your wallet.">
         <Badge tone={on ? 'good' : 'plain'}>
           {on && <ShieldCheck />}
           {on ? 'On' : 'Off'}
@@ -98,7 +119,7 @@ function TwoSteps({ me }: { me: Profile }) {
       </CardHeader>
       <div className="flex flex-wrap gap-3">
         <Button look={on ? 'outline' : 'primary'} onClick={() => setOpen(true)}>
-          {on ? 'Change PIN' : 'Set up a PIN'}
+          {on ? 'Change code' : 'Set up a code'}
         </Button>
         {on && (
           <Button look="quiet" onClick={() => change.mutate(null)} busy={change.isPending && !open}>
@@ -117,11 +138,11 @@ function TwoSteps({ me }: { me: Profile }) {
           change.reset();
           setOpen(next);
         }}
-        title="Choose a PIN"
-        text="You enter these 6 digits after your password. A forgotten PIN cannot be reset."
+        title="Choose a sign-in code"
+        text="You enter these 6 digits after your password. A forgotten code cannot be reset."
       >
         <form onSubmit={submit} className="grid gap-4">
-          <Field label="New PIN" name="pin" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="off" required autoFocus className="text-center font-mono text-2xl tracking-[0.5em]" />
+          <Field label="New code" name="pin" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="off" required autoFocus className="text-center font-mono text-2xl tracking-[0.5em]" />
           {change.isError && <ErrorNote>{messageOf(change.error)}</ErrorNote>}
           <Button type="submit" size="lg" busy={change.isPending}>
             Turn on

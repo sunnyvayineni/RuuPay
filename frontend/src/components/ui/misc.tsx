@@ -19,11 +19,21 @@ export function Badge({ tone = 'plain', className, ...props }: ComponentProps<'s
   );
 }
 
+const TINTS = [
+  'bg-brand-soft text-brand',
+  'bg-marigold-soft text-marigold-ink',
+  'bg-[#e4ecf8] text-[#2b4f87]',
+  'bg-[#f7e6ea] text-[#8b2f47]',
+  'bg-[#ece7f6] text-[#553c8b]',
+];
+
+/** The same person always gets the same color */
 export function Avatar({ name, className }: { name: string; className?: string }) {
+  const tint = TINTS[[...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % TINTS.length];
   return (
     <span
       aria-hidden
-      className={cn('grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand', className)}
+      className={cn('grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold', tint, className)}
     >
       {initials(name)}
     </span>

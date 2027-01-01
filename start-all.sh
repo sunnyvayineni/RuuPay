@@ -49,7 +49,7 @@ echo $! > .frontend.pid
 wait_for frontend http://localhost:9000/
 
 echo
-echo "RupeePay is running:  http://localhost:9000"
+echo "RuuPay is running:  http://localhost:9000"
 echo "  API gateway         http://localhost:9080"
 echo "  Eureka              http://localhost:9761"
 echo "  API documentation   http://localhost:9081/swagger-ui/index.html (also 9082 and 9083)"

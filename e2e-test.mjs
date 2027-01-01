@@ -21,17 +21,17 @@ async function call(method, path, { user, body } = {}) {
 
 async function register(name) {
   const { status, data } = await call('POST', '/api/auth/register', {
-    body: { username: `${name}-${run}`, email: `${name}-${run}@example.com`, password: 'password123', fullName: name },
+    body: { username: `${name}-${run}`, email: `${name}-${run}@example.com`, password: 'password123', fullName: name, paymentPin: '4821' },
   });
   assert.equal(status, 200, JSON.stringify(data));
   return data;
 }
 
 const wallet = async (user) => (await call('GET', `/api/wallets/user/${user.id}`, { user })).data;
-const pay = (from, to, amount, idempotencyKey) =>
+const pay = (from, to, amount, idempotencyKey, pin = '4821') =>
   call('POST', '/api/transactions/transfer', {
     user: from,
-    body: { senderUserId: from.id, recipientIdentifier: to.email, amount, idempotencyKey },
+    body: { senderUserId: from.id, recipientIdentifier: to.email, amount, idempotencyKey, pin },
   });
 
 async function check(name, test) {
@@ -101,6 +101,38 @@ await check('copies of one transfer all get the same answer', async () => {
     assert.equal(await order(`TXN-RACE${round}-${run}`, before + 50), paid ? 200 : 400);
     assert.equal((await wallet(chen)).balance, paid ? 50 : before + 100);
   }
+});
+
+await check('a payment needs the right PIN, and five wrong ones pause payments', async () => {
+  const fara = await register('fara');
+  const guesses = await Promise.all(Array.from({ length: 9 }, (_, i) => pay(fara, bilal, 1, `pin${i}-${run}`, '0000')));
+  assert.deepEqual([...new Set(guesses.map((r) => r.status))], [400]);
+  assert.equal(guesses.filter((r) => r.data.error === 'Wrong payment PIN').length, 5);
+  const right = await pay(fara, bilal, 1, `pin-right-${run}`);
+  assert.match(right.data.error, /Too many wrong attempts/);
+  assert.equal((await wallet(fara)).balance, 25000);
+});
+
+await check('a money request is paid once', async () => {
+  const [gita, hari] = [await register('gita'), await register('hari')];
+  const requests = '/api/transactions/requests';
+  const asked = await call('POST', requests, { user: gita, body: { payerIdentifier: `hari-${run}`, amount: 400, note: 'Tickets' } });
+  assert.equal(asked.status, 200, JSON.stringify(asked.data));
+  assert.equal((await call('POST', `${requests}/${asked.data.id}/pay`, { user: gita, body: { pin: '4821' } })).status, 400);
+  await Promise.all([1, 2, 3, 4].map(() => call('POST', `${requests}/${asked.data.id}/pay`, { user: hari, body: { pin: '4821' } })));
+  assert.equal((await wallet(hari)).balance, 24600);
+  assert.equal((await wallet(gita)).balance, 25400);
+  assert.equal((await call('GET', requests, { user: gita })).data[0].status, 'PAID');
+});
+
+await check('a bill is paid like any other payment', async () => {
+  const indu = await register('indu');
+  const biller = (await call('GET', '/api/users/billers', { user: indu })).data.find((b) => b.billerKind === 'ELECTRICITY');
+  const body = { senderUserId: indu.id, recipientIdentifier: `${biller.payId}@ruupay`, amount: 842.5, description: 'Consumer 1234567', pin: '4821', idempotencyKey: `bill-${run}` };
+  const { status, data } = await call('POST', '/api/transactions/transfer', { user: indu, body });
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.equal(data.recipientName, biller.fullName);
+  assert.equal((await wallet(indu)).balance, 24157.5);
 });
 
 await check('a repeated deposit counts once', async () => {

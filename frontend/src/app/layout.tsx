@@ -6,7 +6,7 @@ import { Providers } from '@/components/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'RupeePay', template: '%s · RupeePay' },
+  title: { default: 'RuuPay', template: '%s · RuuPay' },
   description: 'Earn when you work. Pay when you buy. A demo digital wallet where every payment goes through exactly once.',
 };
 

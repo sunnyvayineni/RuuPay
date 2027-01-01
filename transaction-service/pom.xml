@@ -5,8 +5,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.rupeepay</groupId>
-        <artifactId>rupeepay-parent</artifactId>
+        <groupId>com.ruupay</groupId>
+        <artifactId>ruupay-parent</artifactId>
         <version>1.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
@@ -14,7 +14,7 @@
     <artifactId>transaction-service</artifactId>
     <version>1.0.0</version>
     <name>transaction-service</name>
-    <description>Transaction and Transfer Orchestration Service for RupeePay</description>
+    <description>Transaction and Transfer Orchestration Service for RuuPay</description>
 
     <dependencies>
         <dependency>
