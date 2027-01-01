@@ -2,7 +2,7 @@
 
 import { Check, Clock, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { PayDialog, type Order } from '@/components/pay-dialog';
+import { usePay } from '@/components/pay-dialog';
 import { Receipt } from '@/components/receipt';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -79,7 +79,7 @@ function PayOrAsk({ person }: { person: NonNullable<ReturnType<typeof usePerson>
   const send = useSendMoney();
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
-  const [order, setOrder] = useState<Order | null>(null);
+  const openPayment = usePay();
   const key = useRef('');
   const amount = parseAmount(amountText);
   const clear = () => {
@@ -98,17 +98,18 @@ function PayOrAsk({ person }: { person: NonNullable<ReturnType<typeof usePerson>
 
   function pay() {
     key.current = crypto.randomUUID();
-    setOrder({
+    const order = {
       name: person.fullName,
       detail: `${person.payId}@ruupay`,
       amount: amount!,
       note: note.trim(),
-      pay: (pin) =>
+      pay: (pin: string) =>
         send.mutateAsync({ recipient: person, amount: amount!, note: note.trim(), idempotencyKey: key.current, pin }).catch((error) => {
           if (wasRefused(error)) key.current = crypto.randomUUID();
           throw error;
         }),
-    });
+    };
+    openPayment(order, (paid) => paid && clear());
   }
 
   return (
@@ -125,13 +126,6 @@ function PayOrAsk({ person }: { person: NonNullable<ReturnType<typeof usePerson>
           Pay
         </Button>
       </div>
-      <PayDialog
-        order={order}
-        onClose={(paid) => {
-          setOrder(null);
-          if (paid) clear();
-        }}
-      />
     </div>
   );
 }

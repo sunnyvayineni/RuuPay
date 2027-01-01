@@ -2,7 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { CircleCheck, Clock, LockKeyhole, Share2, X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { messageOf, wasRefused } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { money } from '@/lib/format';
@@ -18,8 +18,34 @@ import { share } from '@/lib/share';
 
 export type Order = { name: string; detail?: string; amount: number; note?: string; pay: (pin: string) => Promise<Payment> };
 
+type Close = (paid: boolean) => void;
+
+const Pay = createContext<(order: Order, onClose?: Close) => void>(() => {});
+
+/** Opens the payment window: pay(order, whenClosed) */
+export const usePay = () => useContext(Pay);
+
+/**
+ * One payment window for the whole app. It must not live inside a list or card that can disappear
+ * while paying: a request leaves its list at the very moment it is paid.
+ */
+export function PayProvider({ children }: { children: ReactNode }) {
+  const [current, setCurrent] = useState<{ order: Order; onClose?: Close } | null>(null);
+  const open = useCallback((order: Order, onClose?: Close) => setCurrent({ order, onClose }), []);
+  const close = (paid: boolean) => {
+    setCurrent(null);
+    current?.onClose?.(paid);
+  };
+  return (
+    <Pay value={open}>
+      {children}
+      <PayDialog order={current?.order ?? null} onClose={close} />
+    </Pay>
+  );
+}
+
 /** Asks for the PIN, pays, and then follows the payment until it is finished */
-export function PayDialog({ order, onClose }: { order: Order | null; onClose: (paid: boolean) => void }) {
+function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) {
   const { data: me } = useProfile();
   const { data: wallet } = useWallet();
   const { data: payments } = usePayments();

@@ -1,13 +1,12 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { toast } from 'sonner';
 import { api, messageOf } from '@/lib/api';
 import { money, when } from '@/lib/format';
 import { useProfile, useRefreshMoney, useRequests } from '@/lib/hooks';
 import type { MoneyRequest, Payment } from '@/lib/types';
-import { PayDialog, type Order } from './pay-dialog';
+import { usePay } from './pay-dialog';
 import { Button } from './ui/button';
 import { Avatar, Badge } from './ui/misc';
 
@@ -30,7 +29,7 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
   const { data: me } = useProfile();
   const client = useQueryClient();
   const refreshMoney = useRefreshMoney();
-  const [order, setOrder] = useState<Order | null>(null);
+  const openPayment = usePay();
   const answer = useMutation({
     mutationFn: ({ id, action }: { id: number; action: 'decline' | 'cancel' }) => api(`transactions/requests/${id}/${action}`, { method: 'POST' }),
     onError: (error) => toast.error(messageOf(error)),
@@ -38,7 +37,7 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
   });
 
   const pay = (request: MoneyRequest) =>
-    setOrder({
+    openPayment({
       name: request.requesterName,
       detail: 'asked you for this',
       amount: request.amount,
@@ -47,41 +46,38 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
     });
 
   return (
-    <>
-      <ul className="-my-1 divide-y divide-line">
-        {requests.map((request) => {
-          const mine = request.requesterId === me?.id;
-          const open = request.status === 'OPEN';
-          const name = mine ? request.payerName : request.requesterName;
-          const busy = answer.isPending && answer.variables.id === request.id;
-          return (
-            <li key={request.id} className="flex flex-wrap items-center gap-x-3.5 gap-y-3 py-3.5">
-              <Avatar name={name} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{name}</p>
-                <p className="truncate text-sm text-muted">{[request.note, when(request.createdAt)].filter(Boolean).join(' · ')}</p>
-              </div>
-              <div className="text-right">
-                <p className="font-semibold tabular-nums">{money(request.amount)}</p>
-                {(mine || !open) && <Badge tone={STATUS[request.status].tone}>{STATUS[request.status].text}</Badge>}
-              </div>
-              {open && (
-                <div className="flex w-full justify-end gap-2">
-                  <Button size="sm" look="quiet" busy={busy} onClick={() => answer.mutate({ id: request.id, action: mine ? 'cancel' : 'decline' })}>
-                    {mine ? 'Cancel' : 'Decline'}
+    <ul className="-my-1 divide-y divide-line">
+      {requests.map((request) => {
+        const mine = request.requesterId === me?.id;
+        const open = request.status === 'OPEN';
+        const name = mine ? request.payerName : request.requesterName;
+        const busy = answer.isPending && answer.variables.id === request.id;
+        return (
+          <li key={request.id} className="flex flex-wrap items-center gap-x-3.5 gap-y-3 py-3.5">
+            <Avatar name={name} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{name}</p>
+              <p className="truncate text-sm text-muted">{[request.note, when(request.createdAt)].filter(Boolean).join(' · ')}</p>
+            </div>
+            <div className="text-right">
+              <p className="font-semibold tabular-nums">{money(request.amount)}</p>
+              {(mine || !open) && <Badge tone={STATUS[request.status].tone}>{STATUS[request.status].text}</Badge>}
+            </div>
+            {open && (
+              <div className="flex w-full justify-end gap-2">
+                <Button size="sm" look="quiet" busy={busy} onClick={() => answer.mutate({ id: request.id, action: mine ? 'cancel' : 'decline' })}>
+                  {mine ? 'Cancel' : 'Decline'}
+                </Button>
+                {!mine && (
+                  <Button size="sm" onClick={() => pay(request)}>
+                    Pay
                   </Button>
-                  {!mine && (
-                    <Button size="sm" onClick={() => pay(request)}>
-                      Pay
-                    </Button>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <PayDialog order={order} onClose={() => setOrder(null)} />
-    </>
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
