@@ -32,14 +32,14 @@ export function RegisterForm() {
         </>
       }
     >
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={submit} className="grid gap-5">
         <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} required />
         <Field label="Username" name="username" autoComplete="username" autoCapitalize="none" minLength={3} maxLength={50} required hint="Your Pay ID is made from it, such as asha@ruupay." />
         <Field label="Email" name="email" type="email" autoComplete="email" maxLength={128} required />
         <PasswordField label="Password" name="password" autoComplete="new-password" minLength={6} maxLength={72} required hint="At least 6 characters" />
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-lg bg-soft p-5">
           <PinField label="Choose a payment PIN" value={paymentPin} onValue={setPaymentPin} />
-          <p className="mt-3 text-center text-xs text-muted">You enter these 4 digits for every payment.</p>
+          <p className="mt-3 text-center text-muted">You enter these 4 digits for every payment.</p>
         </div>
         {register.isError && <ErrorNote>{messageOf(register.error)}</ErrorNote>}
         <Button type="submit" size="lg" disabled={paymentPin.length < 4} busy={register.isPending || register.isSuccess}>

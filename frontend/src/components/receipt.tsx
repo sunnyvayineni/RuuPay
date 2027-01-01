@@ -38,15 +38,16 @@ export function Receipt({ payment, myId, onClose }: { payment: Payment | null; m
   const status = STATUS[payment.status];
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()} title={credit ? 'Money received' : 'Payment'}>
-      <div className="text-center">
-        <Avatar name={other} className="mx-auto size-14 text-lg" />
-        <p className="mt-3 text-muted">
-          {credit ? 'From' : 'To'} <span className="font-medium text-ink">{other}</span>
-        </p>
-        <p className="mt-1 mb-3 text-4xl font-semibold tracking-tight tabular-nums">{money(payment.amount)}</p>
+      <div className="flex items-center gap-3.5">
+        <Avatar name={other} className="size-12 text-lg" />
+        <div className="min-w-0 flex-1">
+          <p className="text-muted">{credit ? 'From' : 'To'}</p>
+          <p className="truncate text-lg leading-tight font-semibold">{other}</p>
+        </div>
         <Badge tone={status.tone}>{status.text}</Badge>
       </div>
-      <dl className="my-6 divide-y divide-line rounded-2xl border border-line px-4 text-sm [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:break-words [&_dt]:shrink-0 [&_dt]:text-muted [&>div]:flex [&>div]:justify-between [&>div]:gap-6 [&>div]:py-3">
+      <p className="wide mt-5 text-5xl font-bold tabular-nums">{money(payment.amount)}</p>
+      <dl className="my-6 divide-y divide-line border-y border-line [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:break-words [&_dt]:shrink-0 [&_dt]:text-muted [&>div]:flex [&>div]:justify-between [&>div]:gap-6 [&>div]:py-3">
         <div>
           <dt>When</dt>
           <dd>{dateAndTime(payment.createdAt)}</dd>
@@ -65,7 +66,7 @@ export function Receipt({ payment, myId, onClose }: { payment: Payment | null; m
         )}
         <div>
           <dt>Reference</dt>
-          <dd className="font-mono text-xs leading-5">{payment.transactionRef}</dd>
+          <dd className="break-all">{payment.transactionRef}</dd>
         </div>
       </dl>
       <div className="flex gap-3">
@@ -74,9 +75,7 @@ export function Receipt({ payment, myId, onClose }: { payment: Payment | null; m
         </Button>
         {billers && !billers.some((biller) => biller.id === otherId) && path !== `/people/${otherId}` && (
           <Button asChild size="lg" className="flex-1">
-            <Link href={`/people/${otherId}`}>
-              All payments
-            </Link>
+            <Link href={`/people/${otherId}`}>All payments</Link>
           </Button>
         )}
       </div>

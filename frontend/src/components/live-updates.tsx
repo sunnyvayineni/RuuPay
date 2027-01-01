@@ -65,10 +65,10 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
 export function LiveDot({ className }: { className?: string }) {
   const live = useContext(Live);
   return (
-    <span role="status" className={cn('inline-flex items-center gap-2 text-xs font-medium', className)}>
+    <span role="status" className={cn('inline-flex items-center gap-2 text-sm font-medium', className)}>
       <span className="relative flex size-2">
-        {live && <span className="absolute inline-flex size-full animate-ping rounded-full bg-marigold opacity-60" />}
-        <span className={cn('relative inline-flex size-2 rounded-full', live ? 'bg-marigold' : 'bg-current opacity-40')} />
+        {live && <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60" />}
+        <span className={cn('relative inline-flex size-2 rounded-full', live ? 'bg-good' : 'bg-current opacity-40')} />
       </span>
       {live ? 'Live' : 'Connecting'}
     </span>

@@ -1,15 +1,14 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { HandCoins } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { PersonField } from '@/components/person-field';
 import { RequestList, useToPay } from '@/components/request-list';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader } from '@/components/ui/card';
 import { AmountField, Field } from '@/components/ui/field';
 import { Empty, ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
+import { Section, SectionTitle } from '@/components/ui/section';
 import { api, messageOf } from '@/lib/api';
 import { money, parseAmount } from '@/lib/format';
 import { useRequests } from '@/lib/hooks';
@@ -21,27 +20,27 @@ export function RequestsPage() {
   const others = requests?.filter((request) => !toPay.includes(request));
   return (
     <>
-      <PageTitle title="Requests" text="Ask for money, and answer when others ask you." />
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.1fr_1fr]">
-        <AskForMoney />
-        <div className="grid grid-cols-1 gap-5">
-          {toPay.length > 0 && (
-            <Card>
-              <CardHeader title="Waiting for you" />
-              <RequestList requests={toPay} />
-            </Card>
-          )}
-          <Card>
-            <CardHeader title="Earlier and sent" />
-            {!others ? (
-              <Skeleton className="h-40" />
-            ) : others.length ? (
-              <RequestList requests={others} />
-            ) : (
-              <Empty icon={<HandCoins />} title="No requests yet" text="Split a bill or remind a friend: they can pay with one tap." />
-            )}
-          </Card>
+      <PageTitle title="Requests" />
+      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-2">
+        {toPay.length > 0 && (
+          <Section className="rounded-xl bg-haldi-soft p-5 pb-2 lg:order-2">
+            <h2 className="text-xl font-bold">Waiting for you</h2>
+            <RequestList requests={toPay} />
+          </Section>
+        )}
+        <div className="lg:order-1 lg:row-span-2">
+          <AskForMoney />
         </div>
+        <Section className="lg:order-3">
+          <SectionTitle title="Earlier and sent" />
+          {!others ? (
+            <Skeleton className="h-40" />
+          ) : others.length ? (
+            <RequestList requests={others} />
+          ) : (
+            <Empty title="No requests yet" text="Split a bill or remind a friend: they can pay with one tap." />
+          )}
+        </Section>
       </div>
     </>
   );
@@ -78,8 +77,7 @@ function AskForMoney() {
   }
 
   return (
-    <Card>
-      <form onSubmit={submit} className="grid gap-5">
+    <form onSubmit={submit} className="grid gap-7">
         <PersonField label="From" person={person} onPerson={setPerson} text={text} onText={setText} />
         <AmountField value={amountText} onValue={setAmountText} />
         <Field label="What is it for?" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
@@ -87,7 +85,6 @@ function AskForMoney() {
         <Button type="submit" size="lg" busy={ask.isPending}>
           Ask for money
         </Button>
-      </form>
-    </Card>
+    </form>
   );
 }

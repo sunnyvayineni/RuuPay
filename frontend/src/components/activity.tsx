@@ -12,46 +12,47 @@ import { Avatar, Badge } from './ui/misc';
 type RowProps = {
   title: string;
   note: string;
-  date: string;
+  time: string;
   amount: number;
   credit: boolean;
   person?: boolean;
   status?: Payment['status'];
+  detail?: string;
   onClick?: () => void;
 };
 
-function Row({ title, note, date, amount, credit, person, status = 'COMPLETED', onClick }: RowProps) {
+export function Row({ title, note, time, amount, credit, person, status = 'COMPLETED', detail, onClick }: RowProps) {
   const Icon = status === 'PENDING' ? Clock : status === 'FAILED' ? X : credit ? ArrowDownLeft : ArrowUpRight;
   const done = status === 'COMPLETED';
   const content = (
     <>
       {person && done ? (
-        <Avatar name={title} />
+        <Avatar name={title} className="size-11" />
       ) : (
         <span
           className={cn(
-            'grid size-10 shrink-0 place-items-center rounded-full',
-            status === 'PENDING' ? 'bg-marigold-soft text-marigold-ink' : status === 'FAILED' ? 'bg-danger-soft text-danger' : 'bg-soft text-muted'
+            'grid size-11 shrink-0 place-items-center rounded-full',
+            status === 'PENDING' ? 'bg-haldi-soft text-haldi-ink' : status === 'FAILED' ? 'bg-danger-soft text-danger' : 'bg-soft text-muted'
           )}
         >
-          <Icon className="size-4.5" />
+          <Icon className="size-5" />
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}</span>
-        <span className="block truncate text-sm text-muted">{[when(date), note].filter(Boolean).join(' · ')}</span>
+        <span className="block truncate text-lg leading-snug font-semibold">{title}</span>
+        <span className="block truncate text-muted">{note}</span>
+        {detail && <span className="block text-sm break-all text-muted">{detail}</span>}
       </span>
-      <span className="text-right">
-        <span className={cn('block font-semibold tabular-nums', done && credit && 'text-brand', !done && 'text-muted')}>
+      <span className="shrink-0 text-right">
+        <span className={cn('block text-lg leading-snug font-semibold tabular-nums', done && credit && 'text-good', !done && 'text-muted')}>
           {credit ? '+' : '−'}
           {money(amount)}
         </span>
-        {status === 'PENDING' && <Badge tone="wait">Waiting</Badge>}
-        {status === 'FAILED' && <Badge tone="bad">Not paid</Badge>}
+        {status === 'PENDING' ? <Badge tone="wait">Waiting</Badge> : status === 'FAILED' ? <Badge tone="bad">Not paid</Badge> : <span className="block text-muted">{time}</span>}
       </span>
     </>
   );
-  const look = '-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3.5 rounded-xl px-3 py-3 text-left';
+  const look = '-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3.5 rounded-lg px-3 py-2.5 text-left';
   return (
     <li>
       {onClick ? (
@@ -65,12 +66,12 @@ function Row({ title, note, date, amount, credit, person, status = 'COMPLETED', 
   );
 }
 
-function paymentRow(payment: Payment, myId: number): RowProps {
+export function paymentRow(payment: Payment, myId: number): RowProps {
   const credit = payment.recipientUserId === myId;
   return {
     title: credit ? payment.senderName : payment.recipientName,
     note: (payment.status === 'FAILED' ? payment.failureReason : payment.description) ?? '',
-    date: payment.createdAt,
+    time: when(payment.createdAt),
     amount: payment.amount,
     credit,
     person: true,
@@ -85,7 +86,7 @@ export function Activity({ entries, payments, myId, limit }: { entries: LedgerEn
   const waiting = payments.filter((payment) => payment.status === 'PENDING' && !moved.has(payment.transactionRef));
   return (
     <>
-      <ul className="-my-2">
+      <ul>
         {waiting.map((payment) => (
           <Row key={payment.transactionRef} {...paymentRow(payment, myId)} onClick={() => setOpen(payment)} />
         ))}
@@ -96,7 +97,7 @@ export function Activity({ entries, payments, myId, limit }: { entries: LedgerEn
               key={entry.entryId}
               {...explain(entry, payments)}
               person={!!payment}
-              date={entry.timestamp}
+              time={when(entry.timestamp)}
               amount={entry.amount}
               credit={entry.entryType === 'CREDIT'}
               onClick={payment && (() => setOpen(payment))}

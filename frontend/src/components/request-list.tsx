@@ -46,7 +46,7 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
     });
 
   return (
-    <ul className="-my-1 divide-y divide-line">
+    <ul className="divide-y divide-ink/12">
       {requests.map((request) => {
         const mine = request.requesterId === me?.id;
         const open = request.status === 'OPEN';
@@ -54,22 +54,22 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
         const busy = answer.isPending && answer.variables.id === request.id;
         return (
           <li key={request.id} className="flex flex-wrap items-center gap-x-3.5 gap-y-3 py-3.5">
-            <Avatar name={name} />
+            <Avatar name={name} className="size-11" />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{name}</p>
-              <p className="truncate text-sm text-muted">{[request.note, when(request.createdAt)].filter(Boolean).join(' · ')}</p>
+              <p className="truncate text-lg leading-snug font-semibold">{name}</p>
+              <p className="truncate text-muted">{request.note || when(request.createdAt)}</p>
             </div>
             <div className="text-right">
-              <p className="font-semibold tabular-nums">{money(request.amount)}</p>
+              <p className="text-lg leading-snug font-semibold tabular-nums">{money(request.amount)}</p>
               {(mine || !open) && <Badge tone={STATUS[request.status].tone}>{STATUS[request.status].text}</Badge>}
             </div>
             {open && (
-              <div className="flex w-full justify-end gap-2">
-                <Button size="sm" look="quiet" busy={busy} onClick={() => answer.mutate({ id: request.id, action: mine ? 'cancel' : 'decline' })}>
+              <div className="ml-auto flex w-full gap-2 pl-14.5">
+                <Button size="sm" look="outline" className={mine ? undefined : 'flex-1'} busy={busy} onClick={() => answer.mutate({ id: request.id, action: mine ? 'cancel' : 'decline' })}>
                   {mine ? 'Cancel' : 'Decline'}
                 </Button>
                 {!mine && (
-                  <Button size="sm" onClick={() => pay(request)}>
+                  <Button size="sm" className="flex-1" onClick={() => pay(request)}>
                     Pay
                   </Button>
                 )}
