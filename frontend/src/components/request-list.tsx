@@ -59,14 +59,14 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
               <Avatar name={name} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{name}</p>
-                <p className="truncate text-sm text-muted">{[when(request.createdAt), request.note].filter(Boolean).join(' · ')}</p>
+                <p className="truncate text-sm text-muted">{[request.note, when(request.createdAt)].filter(Boolean).join(' · ')}</p>
               </div>
               <div className="text-right">
                 <p className="font-semibold tabular-nums">{money(request.amount)}</p>
                 {(mine || !open) && <Badge tone={STATUS[request.status].tone}>{STATUS[request.status].text}</Badge>}
               </div>
               {open && (
-                <div className="flex w-full justify-end gap-2 sm:w-auto">
+                <div className="flex w-full justify-end gap-2">
                   <Button size="sm" look="quiet" busy={busy} onClick={() => answer.mutate({ id: request.id, action: mine ? 'cancel' : 'decline' })}>
                     {mine ? 'Cancel' : 'Decline'}
                   </Button>

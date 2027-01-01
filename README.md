@@ -4,7 +4,18 @@
 
 RuuPay is a demo digital wallet built from Spring Boot microservices. Users send money to each other, and a payment is neither lost nor paid twice when a service crashes in the middle. The money and the bank transfers are simulated.
 
-![The home page of a RuuPay wallet](docs/ruupay.png)
+![The home page of RuuPay](docs/ruupay.png)
+
+*Play money only. RuuPay is a student project and is not connected with RuPay, UPI or any bank.*
+
+## What you can do
+
+- **Scan and pay:** show your QR code or scan one with the camera or from a picture. A code can ask for a fixed amount.
+- **Pay by Pay ID**, such as `asha@ruupay`, or by name.
+- **Ask for money:** the other person sees the request at once and pays or declines it.
+- **Recharge and bills:** eight invented companies, paid through the same safe path as people.
+- **Payments per person**, receipts to share, and a history that your browser checks for changes.
+- **A 4-digit payment PIN** for every payment.
 
 ## What happens when something fails
 
@@ -34,6 +45,10 @@ API gateway :9080  <-- finds services through -->  Eureka :9761
 ```
 
 Java 17, Spring Boot 3, Spring Cloud (Gateway, Eureka, OpenFeign), PostgreSQL 16, Next.js 16 with TypeScript, Tailwind CSS, Radix UI and TanStack Query.
+
+## Money requests
+
+A request can be paid from two phones at the same moment, or declined while it is being paid. All payments for one request share an idempotency key, so only one of them moves money, and the finished payment decides the state of the request. If a payment is refused, for example for lack of money, the next try gets a new key.
 
 ## Live updates
 
@@ -68,6 +83,7 @@ GitHub runs all of them on every push. For Postman, import `RuuPay_API_Collectio
 - The website keeps the login token in an `HttpOnly`, `SameSite=Strict` cookie, where no script can read it. Requests from other websites are refused.
 - Every service checks the signed login token (JWT). Users reach only their own wallet, ledger and payments.
 - Calls between services carry their own short-lived token.
+- `user-service` checks the payment PIN before money moves. The PIN is stored as a BCrypt hash, and changing it needs the password.
 - Five wrong passwords or PINs pause the login of that account for 15 minutes.
 
 To make an account an admin, run `UPDATE users SET role = 'ROLE_ADMIN' WHERE email = '...'` in `ruupay_user_db` and sign in again.

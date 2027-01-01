@@ -1,7 +1,8 @@
 'use client';
 
-import { Share2, UserRound } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { dateAndTime, money } from '@/lib/format';
 import { useBillers } from '@/lib/hooks';
 import { share } from '@/lib/share';
@@ -30,6 +31,7 @@ const STATUS = {
 
 export function Receipt({ payment, myId, onClose }: { payment: Payment | null; myId: number; onClose: () => void }) {
   const { data: billers } = useBillers();
+  const path = usePathname();
   if (!payment) return null;
   const credit = payment.recipientUserId === myId;
   const [otherId, other] = credit ? [payment.senderUserId, payment.senderName] : [payment.recipientUserId, payment.recipientName];
@@ -70,10 +72,10 @@ export function Receipt({ payment, myId, onClose }: { payment: Payment | null; m
         <Button look="outline" size="lg" className="flex-1" onClick={() => share(receiptText(payment))}>
           <Share2 /> Share
         </Button>
-        {billers && !billers.some((biller) => biller.id === otherId) && (
+        {billers && !billers.some((biller) => biller.id === otherId) && path !== `/people/${otherId}` && (
           <Button asChild size="lg" className="flex-1">
             <Link href={`/people/${otherId}`}>
-              <UserRound /> Open
+              All payments
             </Link>
           </Button>
         )}

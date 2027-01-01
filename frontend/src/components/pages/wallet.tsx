@@ -3,22 +3,32 @@
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { BalanceCard } from '@/components/balance-card';
+import { BalanceChart } from '@/components/balance-chart';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardHeader } from '@/components/ui/card';
 import { AmountField, Field } from '@/components/ui/field';
 import { ErrorNote, PageTitle } from '@/components/ui/misc';
 import { Choice } from '@/components/ui/tabs';
 import { messageOf, wasRefused } from '@/lib/api';
 import { money, parseAmount } from '@/lib/format';
-import { useMoveMoney } from '@/lib/hooks';
+import { useLedger, useMoveMoney } from '@/lib/hooks';
 
 export function WalletPage() {
   const [direction, setDirection] = useState<'deposit' | 'withdraw'>('deposit');
+  const { data: entries } = useLedger();
   return (
     <>
       <PageTitle title="Wallet" text="Add play money, or take it out." />
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
-        <BalanceCard />
+        <div className="grid grid-cols-1 gap-5">
+          <BalanceCard />
+          {entries && entries.length > 1 && (
+            <Card>
+              <CardHeader title="Your balance over time" />
+              <BalanceChart newestFirst={entries} />
+            </Card>
+          )}
+        </div>
         <Card>
           <Choice label="What to do" value={direction} onValue={setDirection} options={{ deposit: 'Add money', withdraw: 'Withdraw' }} />
           <MoveMoney key={direction} direction={direction} />
