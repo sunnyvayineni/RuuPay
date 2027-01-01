@@ -4,8 +4,8 @@ import { cn } from '@/lib/cn';
 import { initials } from '@/lib/format';
 
 const tones = {
-  good: 'bg-brand-soft text-brand',
-  wait: 'bg-marigold-soft text-marigold-ink',
+  good: 'bg-good-soft text-good',
+  wait: 'bg-haldi-soft text-haldi-ink',
   bad: 'bg-danger-soft text-danger',
   plain: 'bg-soft text-muted',
 };
@@ -13,19 +13,13 @@ const tones = {
 export function Badge({ tone = 'plain', className, ...props }: ComponentProps<'span'> & { tone?: keyof typeof tones }) {
   return (
     <span
-      className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium [&_svg]:size-3.5', tones[tone], className)}
+      className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium [&_svg]:size-3.5', tones[tone], className)}
       {...props}
     />
   );
 }
 
-const TINTS = [
-  'bg-brand-soft text-brand',
-  'bg-marigold-soft text-marigold-ink',
-  'bg-[#e4ecf8] text-[#2b4f87]',
-  'bg-[#f7e6ea] text-[#8b2f47]',
-  'bg-[#ece7f6] text-[#553c8b]',
-];
+const TINTS = ['bg-note-50/60', 'bg-note-100/60', 'bg-note-200/50', 'bg-note-500/60', 'bg-haldi/50'];
 
 /** The same person always gets the same color */
 export function Avatar({ name, className }: { name: string; className?: string }) {
@@ -33,7 +27,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
   return (
     <span
       aria-hidden
-      className={cn('grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold', tint, className)}
+      className={cn('grid size-10 shrink-0 place-items-center rounded-full font-bold text-ink', tint, className)}
     >
       {initials(name)}
     </span>
@@ -46,30 +40,29 @@ export const Skeleton = ({ className }: { className?: string }) => (
 
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="flex gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" />
+    <p role="alert" className="flex gap-2 rounded-lg bg-danger-soft px-4 py-3 text-danger">
+      <CircleAlert className="mt-1 size-4 shrink-0" />
       <span>{children}</span>
     </p>
   );
 }
 
-export function Empty({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children?: ReactNode }) {
+export function Empty({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center py-10 text-center">
-      <span className="mb-3 grid size-12 place-items-center rounded-full bg-soft text-muted [&_svg]:size-5">{icon}</span>
-      <p className="font-medium">{title}</p>
-      <p className="mt-1 mb-4 max-w-xs text-sm text-muted">{text}</p>
-      {children}
+    <div className="rounded-lg bg-soft p-6">
+      <p className="text-lg font-semibold">{title}</p>
+      <p className="mt-0.5 max-w-sm text-muted">{text}</p>
+      {children && <div className="mt-4">{children}</div>}
     </div>
   );
 }
 
-export function PageTitle({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+export function PageTitle({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{title}</h1>
-        <p className="mt-1 text-muted">{text}</p>
+        <h1 className="wide text-3xl font-bold sm:text-4xl">{title}</h1>
+        {text && <p className="mt-1 text-lg text-muted">{text}</p>}
       </div>
       {children}
     </header>

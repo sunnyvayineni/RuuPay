@@ -5,17 +5,16 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
 const button = cva(
-  'inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-55 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-55 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       look: {
         primary: 'bg-brand text-white hover:bg-brand-dark',
-        light: 'bg-white text-brand hover:bg-brand-soft',
-        outline: 'border border-line bg-surface text-ink hover:bg-soft',
+        outline: 'border border-ink/25 text-ink hover:border-ink hover:bg-soft',
         quiet: 'text-muted hover:bg-soft hover:text-ink',
-        glass: 'bg-white/12 text-white hover:bg-white/20',
+        haldi: 'bg-haldi text-ink hover:bg-[#f7b811]',
       },
-      size: { sm: 'h-9 px-3 text-sm', md: 'h-11 px-5 text-sm', lg: 'h-12 px-6 text-base', icon: 'size-10' },
+      size: { sm: 'h-10 px-4', md: 'h-11 px-5', lg: 'h-13 px-6 text-lg', icon: 'size-10' },
     },
     defaultVariants: { look: 'primary', size: 'md' },
   }

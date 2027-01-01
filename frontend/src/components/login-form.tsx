@@ -48,9 +48,9 @@ export function LoginForm({ next }: { next: string }) {
         )
       }
     >
-      <form key={challenge ? 'pin' : 'password'} onSubmit={submit} className="grid gap-4">
+      <form key={challenge ? 'pin' : 'password'} onSubmit={submit} className="grid gap-5">
         {challenge ? (
-          <Field label="Sign-in code" name="pin" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required autoFocus className="text-center font-mono text-2xl tracking-[0.5em]" />
+          <Field label="Sign-in code" name="pin" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required autoFocus className="text-center text-2xl font-semibold tracking-[0.5em]" />
         ) : (
           <>
             <Field label="Email or username" name="usernameOrEmail" autoComplete="username" autoCapitalize="none" required />

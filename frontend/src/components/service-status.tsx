@@ -20,24 +20,24 @@ export function ServiceStatus() {
     })),
   });
   return (
-    <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-      <h2 className="text-3xl font-semibold tracking-tight">Running right now</h2>
-      <p className="mt-2 text-muted">Three independent services. If one stops, the others keep working.</p>
-      <dl className="mt-8 grid divide-line rounded-card border border-line max-sm:divide-y sm:grid-cols-3 sm:divide-x">
+    <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+      <h2 className="wide text-3xl font-bold sm:text-5xl">Running right now</h2>
+      <p className="mt-2 text-lg text-muted">Three independent services. If one stops, the others keep working.</p>
+      <dl className="mt-8 grid gap-x-16 max-sm:divide-y max-sm:divide-line sm:grid-cols-3">
         {SERVICES.map(({ path, name, counts }, index) => {
           const { data, isPending, isError } = answers[index];
           return (
-            <div key={path} className="p-6">
-              <dt className="flex items-center justify-between font-medium">
+            <div key={path} className="py-5">
+              <dt className="flex items-center gap-3 text-lg font-semibold">
                 {name}
                 {!isPending && <Badge tone={isError ? 'bad' : 'good'}>{isError ? 'Down' : 'Up'}</Badge>}
               </dt>
-              <dd className="mt-3 text-sm text-muted">
+              <dd className="mt-1 text-muted">
                 {isPending ? (
                   <Skeleton className="h-9 w-24" />
                 ) : (
                   <>
-                    <span className="mr-1.5 text-3xl font-semibold tracking-tight text-ink tabular-nums">{data ? data.count.toLocaleString('en-IN') : '–'}</span>
+                    <span className="wide mr-2 text-4xl font-bold text-ink tabular-nums">{data ? data.count.toLocaleString('en-IN') : '–'}</span>
                     {counts}
                   </>
                 )}

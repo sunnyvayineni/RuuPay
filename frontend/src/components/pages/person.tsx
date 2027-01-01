@@ -30,36 +30,36 @@ export function PersonPage({ id }: { id: number }) {
   }, [count]);
 
   if (isError) return <ErrorNote>This person was not found.</ErrorNote>;
-  if (!person || !shared || !me) return <Skeleton className="h-96 rounded-card" />;
+  if (!person || !shared || !me) return <Skeleton className="h-96 rounded-lg" />;
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-12rem)] min-h-112 max-w-2xl flex-col overflow-hidden rounded-card border border-line bg-surface lg:h-[calc(100dvh-6rem)]">
-      <header className="flex items-center gap-3 border-b border-line p-4">
+    <div className="mx-auto flex h-[calc(100dvh-11.5rem)] min-h-112 max-w-2xl flex-col overflow-hidden rounded-xl border border-line bg-surface lg:h-[calc(100dvh-6rem)]">
+      <header className="flex items-center gap-3.5 border-b border-line p-4">
         <Avatar name={person.fullName} className="size-11" />
         <div className="min-w-0">
-          <h1 className="truncate font-semibold tracking-tight">{person.fullName}</h1>
-          <p className="truncate text-sm text-muted">{person.payId}@ruupay</p>
+          <h1 className="truncate text-xl leading-snug font-bold">{person.fullName}</h1>
+          <p className="truncate text-muted">{person.payId}@ruupay</p>
         </div>
       </header>
 
-      <ol className="flex flex-1 flex-col gap-3 overflow-y-auto bg-page p-4">
+      <ol className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
         {!shared.length && <li className="m-auto text-center text-muted">No payments with {person.fullName} yet.</li>}
         {shared.map((payment) => {
           const sent = payment.senderUserId === me.id;
           const Icon = payment.status === 'PENDING' ? Clock : payment.status === 'FAILED' ? X : Check;
           return (
-            <li key={payment.transactionRef} className={cn('max-w-[78%]', sent && 'self-end')}>
+            <li key={payment.transactionRef} className={cn('max-w-[80%] min-w-52', sent && 'self-end')}>
               <button
                 type="button"
                 onClick={() => setOpen(payment)}
-                className={cn('block w-full rounded-2xl border p-4 text-left transition-colors', sent ? 'rounded-br-md border-brand/15 bg-brand-soft' : 'rounded-bl-md border-line bg-surface hover:bg-soft')}
+                className={cn('block w-full rounded-xl p-4 text-left transition-colors', sent ? 'rounded-br-sm bg-haldi-soft hover:bg-haldi/35' : 'rounded-bl-sm bg-soft hover:bg-line')}
               >
-                <span className="block text-sm text-muted">{sent ? 'You paid' : `${person.fullName.split(' ')[0]} paid you`}</span>
-                <span className="mt-0.5 block text-2xl font-semibold tracking-tight tabular-nums">{money(payment.amount)}</span>
+                <span className="block text-muted">{sent ? 'You paid' : `${person.fullName.split(' ')[0]} paid you`}</span>
+                <span className="wide block text-3xl font-bold tabular-nums">{money(payment.amount)}</span>
                 {payment.description && <span className="mt-1 block">{payment.description}</span>}
-                <span className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-                  <Icon className="size-3.5" />
-                  {payment.status === 'PENDING' ? 'Waiting' : payment.status === 'FAILED' ? 'Not paid' : 'Paid'} · {when(payment.createdAt)}
+                <span className="mt-1.5 flex items-center gap-1.5 text-muted">
+                  <Icon className="size-4" />
+                  {payment.status === 'PENDING' ? 'Waiting' : payment.status === 'FAILED' ? 'Not paid' : 'Paid'}, {when(payment.createdAt)}
                 </span>
               </button>
             </li>
