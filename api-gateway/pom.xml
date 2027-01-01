@@ -5,8 +5,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.payvault</groupId>
-        <artifactId>payvault-parent</artifactId>
+        <groupId>com.rupeepay</groupId>
+        <artifactId>rupeepay-parent</artifactId>
         <version>1.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
@@ -14,7 +14,7 @@
     <artifactId>api-gateway</artifactId>
     <version>1.0.0</version>
     <name>api-gateway</name>
-    <description>API Gateway and Routing Service for PayVault Financial</description>
+    <description>API Gateway and Routing Service for RupeePay</description>
 
     <dependencies>
         <dependency>

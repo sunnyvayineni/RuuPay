@@ -26,7 +26,7 @@ export default function Navbar() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
           <Link to="/" onClick={closeMenu} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: '#0f172a' }}>
             <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>account_balance</span>
-            <span style={{ fontWeight: 700, fontSize: '1.125rem', letterSpacing: '-0.02em' }}>PayVault</span>
+            <span style={{ fontWeight: 700, fontSize: '1.125rem', letterSpacing: '-0.02em' }}>RupeePay</span>
             <span style={{ fontSize: '0.7rem', fontWeight: 500, color: '#64748b', border: '1px solid #e2e8f0', padding: '0.1rem 0.35rem', borderRadius: '2px' }}>FINANCIAL</span>
           </Link>
 
