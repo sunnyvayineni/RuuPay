@@ -10,6 +10,7 @@ public class UserProfileResponse {
     private String phone;
     private String role;
     private LocalDateTime createdAt;
+    private Boolean twoFactorEnabled;
 
     public UserProfileResponse() {}
 
@@ -45,6 +46,10 @@ public class UserProfileResponse {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     /** What other users may see. */
+    /** Only filled in for the owner's own profile */
+    public Boolean getTwoFactorEnabled() { return twoFactorEnabled; }
+    public void setTwoFactorEnabled(Boolean twoFactorEnabled) { this.twoFactorEnabled = twoFactorEnabled; }
+
     public UserProfileResponse publicPart() {
         return new UserProfileResponse(id, username, null, fullName, null, null, null);
     }

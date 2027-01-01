@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,12 +24,15 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -126,6 +130,28 @@ class WalletApiTest {
         Long dave = NEXT_USER.getAndIncrement();
         wallets.deposit(new DepositRequest(dave, new BigDecimal("50.00"), null, null));
         assertBalance(dave, "25050");
+    }
+
+    @Test
+    void openPagesHearAboutTheirOwnMoneyOnly() throws Exception {
+        mvc.perform(get("/api/wallets/events")).andExpect(status().isUnauthorized());
+        MockHttpServletResponse bobsPage = openPage(bob);
+        MockHttpServletResponse strangersPage = openPage(newUser());
+
+        wallets.transferInternal(new TransferInternalRequest(alice, bob, new BigDecimal("75.00"), "TXN-E" + alice, "Lunch"));
+        for (int i = 0; i < 100 && !bobsPage.getContentAsString().contains("Lunch"); i++) {
+            Thread.sleep(50);
+        }
+        String received = bobsPage.getContentAsString();
+        assertTrue(received.contains("\"type\":\"CREDIT\""), received);
+        assertTrue(received.contains("Lunch"), received);
+        assertFalse(received.contains("DEBIT"), received);
+        assertFalse(strangersPage.getContentAsString().contains("event:wallet"));
+    }
+
+    private MockHttpServletResponse openPage(Long user) throws Exception {
+        return mvc.perform(get("/api/wallets/events").with(user(user)))
+                .andExpect(request().asyncStarted()).andReturn().getResponse();
     }
 
     private void assertBalance(Long user, String expected) {

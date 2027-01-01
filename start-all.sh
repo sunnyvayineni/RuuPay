@@ -42,8 +42,9 @@ wait_for user http://localhost:9080/api/users/count
 wait_for wallet http://localhost:9080/api/ledger/count
 wait_for transaction http://localhost:9080/api/transactions/count
 
-(cd frontend && { [ -d node_modules ] || npm ci --no-fund --no-audit; })
-(cd frontend && exec node node_modules/vite/bin/vite.js --strictPort) > logs-frontend.log 2>&1 &
+echo "Building the website ..."
+(cd frontend && npm ci --no-fund --no-audit --loglevel=error && npm run build > ../logs-frontend.log 2>&1) || { echo "The website was not built. See logs-frontend.log"; exit 1; }
+(cd frontend && exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 9000) > logs-frontend.log 2>&1 &
 echo $! > .frontend.pid
 wait_for frontend http://localhost:9000/
 
