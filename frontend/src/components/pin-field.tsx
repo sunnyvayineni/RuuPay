@@ -1,37 +1,59 @@
 'use client';
 
+import { Delete } from 'lucide-react';
 import { useId } from 'react';
 import { cn } from '@/lib/cn';
 
-type Props = { value: string; onValue: (value: string) => void; label?: string; autoFocus?: boolean };
+type Props = { value: string; onValue: (value: string) => void; label?: string; autoFocus?: boolean; pad?: boolean };
 
-/** Four dots over one normal text field, so keyboards, pasting and screen readers just work */
-export function PinField({ value, onValue, label = 'Payment PIN', autoFocus }: Props) {
+/**
+ * Four places over one normal text field, so keyboards, pasting and screen readers just work.
+ * With `pad`, touch screens show large number keys here instead of the phone's own keyboard.
+ */
+export function PinField({ value, onValue, label = 'Payment PIN', autoFocus, pad }: Props) {
   const id = useId();
+  const change = (next: string) => onValue(next.replace(/\D/g, '').slice(0, 4));
+  const key = 'grid h-14 place-items-center rounded-lg text-2xl font-semibold active:bg-haldi';
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-center text-sm font-medium">
+      <label htmlFor={id} className="mb-2.5 block text-center font-medium">
         {label}
       </label>
-      <div className="relative mx-auto w-56">
+      <div className="relative mx-auto w-60">
         <input
           id={id}
           value={value}
-          onChange={(event) => onValue(event.target.value.replace(/\D/g, '').slice(0, 4))}
-          inputMode="numeric"
+          onChange={(event) => change(event.target.value)}
+          inputMode={pad ? 'none' : 'numeric'}
           autoComplete="off"
           maxLength={4}
           autoFocus={autoFocus}
           className="peer absolute inset-0 z-10 w-full cursor-pointer opacity-0"
         />
-        <div aria-hidden className="grid grid-cols-4 gap-3 rounded-2xl peer-focus:[&>[data-next]]:border-brand peer-focus:[&>[data-next]]:ring-4 peer-focus:[&>[data-next]]:ring-brand/10">
+        <div aria-hidden className="grid grid-cols-4 gap-3 peer-focus:[&>[data-next]]:border-brand peer-focus:[&>[data-next]]:bg-brand-soft">
           {[0, 1, 2, 3].map((place) => (
-            <span key={place} data-next={place === value.length ? '' : undefined} className="grid h-13 place-items-center rounded-xl border border-line">
-              <span className={cn('size-3 rounded-full transition-transform', place < value.length ? 'scale-100 bg-ink' : 'scale-0')} />
+            <span key={place} data-next={place === value.length ? '' : undefined} className="grid h-14 place-items-center rounded-lg border-2 border-ink/25">
+              <span className={cn('size-3.5 rounded-full transition-transform', place < value.length ? 'scale-100 bg-ink' : 'scale-0')} />
             </span>
           ))}
         </div>
       </div>
+      {pad && (
+        <div role="group" aria-label="Number keys" className="mx-auto mt-5 hidden max-w-xs grid-cols-3 gap-1.5 pointer-coarse:grid">
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
+            <button key={digit} type="button" onClick={() => change(value + digit)} className={key}>
+              {digit}
+            </button>
+          ))}
+          <span />
+          <button type="button" onClick={() => change(`${value}0`)} className={key}>
+            0
+          </button>
+          <button type="button" aria-label="Delete the last digit" onClick={() => change(value.slice(0, -1))} className={key}>
+            <Delete className="size-6" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

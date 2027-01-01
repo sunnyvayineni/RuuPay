@@ -29,11 +29,12 @@ async function newPerson(name, viewport) {
   return page;
 }
 
-/** Fills in the form of the Pay page */
-async function payForm(page, person, amount) {
+/** Chooses the person, types the amount and lays down notes */
+async function payForm(page, person, amount, notes = []) {
   await page.getByLabel('To', { exact: true }).fill(payId(person));
   await page.getByRole('button', { name: payId(person) }).click();
   await page.getByLabel('Amount').fill(amount);
+  for (const note of notes) await page.getByRole('button', { name: `Add ₹${note}`, exact: true }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
 }
 
@@ -61,7 +62,7 @@ try {
   console.log('ok  two people register, each with 25,000');
 
   await dev.goto(`${SITE}/send`);
-  await payForm(dev, 'chitra', '150.75');
+  await payForm(dev, 'chitra', '0.75', [100, 50]);
   await enterPin(dev, '0000');
   await dev.getByText('Wrong payment PIN').waitFor();
   await enterPin(dev);

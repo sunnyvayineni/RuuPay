@@ -17,27 +17,21 @@ export function BalanceChart({ newestFirst }: { newestFirst: LedgerEntry[] }) {
     <div className="h-56" role="img" aria-label={`Balance over the last ${points.length} movements`}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id="balance" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-brand)" stopOpacity={0.16} />
-              <stop offset="100%" stopColor="var(--color-brand)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
           <CartesianGrid vertical={false} stroke="var(--color-line)" />
-          <XAxis dataKey="index" tickFormatter={label} tickLine={false} axisLine={false} minTickGap={48} tick={{ fontSize: 12, fill: 'var(--color-muted)' }} />
-          <YAxis domain={['auto', 'auto']} tickFormatter={shortMoney} width={72} tickLine={false} axisLine={false} tickCount={4} tick={{ fontSize: 12, fill: 'var(--color-muted)' }} />
+          <XAxis dataKey="index" tickFormatter={label} tickLine={false} axisLine={false} minTickGap={48} tick={{ fontSize: 14, fill: 'var(--color-muted)' }} />
+          <YAxis domain={['auto', 'auto']} tickFormatter={shortMoney} width={72} tickLine={false} axisLine={false} tickCount={4} tick={{ fontSize: 14, fill: 'var(--color-muted)' }} />
           <Tooltip
             cursor={{ stroke: 'var(--color-muted)', strokeDasharray: '3 3' }}
             content={({ active, payload }) =>
               active && payload?.length ? (
-                <div className="rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-lg">
+                <div className="rounded-lg border border-line bg-surface px-3 py-2 shadow-lg">
                   <p className="font-semibold tabular-nums">{money(payload[0].payload.balance)}</p>
                   <p className="text-muted">{dateAndTime(payload[0].payload.date)}</p>
                 </div>
               ) : null
             }
           />
-          <Area type="stepAfter" dataKey="balance" stroke="var(--color-brand)" strokeWidth={2} fill="url(#balance)" isAnimationActive={false} activeDot={{ r: 4 }} />
+          <Area type="stepAfter" dataKey="balance" stroke="var(--color-brand)" strokeWidth={2.5} fill="var(--color-haldi-soft)" fillOpacity={1} isAnimationActive={false} activeDot={{ r: 4 }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

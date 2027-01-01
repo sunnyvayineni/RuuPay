@@ -12,6 +12,7 @@ RuuPay is a demo digital wallet built from Spring Boot microservices. Users send
 
 - **Scan and pay:** show your QR code or scan one with the camera or from a picture. A code can ask for a fixed amount.
 - **Pay by Pay ID**, such as `asha@ruupay`, or by name.
+- **Lay down notes:** tap ₹50, ₹100, ₹200 and ₹500 notes to build an amount, or type it.
 - **Ask for money:** the other person sees the request at once and pays or declines it.
 - **Recharge and bills:** eight invented companies, paid through the same safe path as people.
 - **Payments per person**, receipts to share, and a history that your browser checks for changes.

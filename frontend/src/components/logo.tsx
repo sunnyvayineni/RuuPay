@@ -1,18 +1,13 @@
 import Link from 'next/link';
 
+/** A rupee sign on a banknote */
 export function Logo({ href = '/' }: { href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-      <svg viewBox="0 0 32 32" aria-hidden className="size-8">
-        <rect width="32" height="32" rx="9" className="fill-brand" />
-        <path
-          d="M10 8.5h12M10 13h12M10 8.5h4.2a4.6 4.6 0 0 1 0 9.2H10l8.2 7.3"
-          className="fill-none stroke-white"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="25" cy="25" r="3.2" className="fill-marigold" />
+    <Link href={href} className="wide flex items-center gap-2.5 text-xl font-bold">
+      <svg viewBox="0 0 42 26" aria-hidden className="h-6.5">
+        <rect width="42" height="26" rx="4" className="fill-ink" />
+        <path d="M5 6v14M37 6v14" className="stroke-haldi/45" strokeWidth="1.5" strokeDasharray="2.5 2" />
+        <path d="M15.5 6h11M15.5 10.4h11M15.5 6h3.8a4.3 4.3 0 0 1 0 8.6h-3.8l7.6 6.4" className="fill-none stroke-haldi" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       RuuPay
     </Link>

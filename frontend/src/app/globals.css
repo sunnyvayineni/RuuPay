@@ -1,27 +1,44 @@
 @import 'tailwindcss';
-
-@theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-}
+@import '@fontsource-variable/anek-latin/wdth.css';
 
 @theme {
-  --color-page: #f6f7f4;
+  --font-sans: 'Anek Latin Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-page: #ffffff;
   --color-surface: #ffffff;
-  --color-ink: #13211c;
-  --color-muted: #5a6963;
-  --color-line: #e1e6e1;
-  --color-soft: #edf1ec;
-  /* banknote green, with marigold for small accents */
-  --color-brand: #0b5c45;
-  --color-brand-dark: #08483a;
-  --color-brand-soft: #e2f0ea;
-  --color-marigold: #f4a62a;
-  --color-marigold-soft: #fdf1da;
-  --color-marigold-ink: #8a5300;
+  /* neel: the indigo of text and buttons */
+  --color-ink: #1c1f4f;
+  --color-muted: #5c6087;
+  --color-line: #e2e4ef;
+  --color-soft: #f3f4f9;
+  --color-brand: #2a2f8f;
+  --color-brand-dark: #1c1f66;
+  --color-brand-soft: #e9eaf8;
+  /* haldi: the turmeric yellow of the top of every page */
+  --color-haldi: #ffc42e;
+  --color-haldi-soft: #fff2cc;
+  --color-haldi-ink: #7a5200;
+  --color-good: #0b7350;
+  --color-good-soft: #dcf2e8;
   --color-danger: #b3261e;
   --color-danger-soft: #fbe9e7;
-  --radius-card: 1.125rem;
+  /* every note has its own color, like the cash people know */
+  --color-note-50: #86d4ee;
+  --color-note-100: #cdbcea;
+  --color-note-200: #ffae45;
+  --color-note-500: #c3cab4;
+}
+
+/* Amounts and headings use the wide cut of the same typeface */
+@utility wide {
+  font-stretch: 118%;
+  letter-spacing: -0.015em;
+}
+
+/* Lets the background of one section reach both edges of the window */
+@utility full-bleed {
+  box-shadow: 0 0 0 100vmax var(--bleed);
+  clip-path: inset(0 -100vmax);
+  background: var(--bleed);
 }
 
 @layer base {
@@ -58,5 +75,12 @@
   }
   70% {
     transform: scale(1.08);
+  }
+}
+
+@keyframes lay {
+  from {
+    transform: translateY(3rem) scale(0.9);
+    opacity: 0;
   }
 }
