@@ -34,7 +34,7 @@ try {
   console.log('ok  two people register, each with 25,000');
 
   await page.goto(`${SITE}/transfer`);
-  await page.getByPlaceholder(/user@rupeepay/).fill(`chitra-${run}`);
+  await page.getByPlaceholder(/user@example/).fill(`chitra-${run}`);
   await page.getByRole('button', { name: `@chitra-${run}` }).click();
   await page.locator('input[type=number]').fill('150.75');
   await page.locator('button[type=submit]').click();
