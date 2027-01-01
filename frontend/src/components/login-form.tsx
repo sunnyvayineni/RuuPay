@@ -37,7 +37,7 @@ export function LoginForm({ next, idle }: { next: string; idle: boolean }) {
       text={challenge ? 'This is the 6-digit code you set in your profile.' : undefined}
       footer={
         challenge ? (
-          <button type="button" onClick={startAgain} className="font-medium text-brand underline underline-offset-4">
+          <button type="button" onClick={startAgain} className="h-11 font-medium text-brand underline underline-offset-4">
             Use another account
           </button>
         ) : (
@@ -57,6 +57,7 @@ export function LoginForm({ next, idle }: { next: string; idle: boolean }) {
             name="code"
             inputMode="numeric"
             pattern="\d{6}"
+            title="The code has 6 digits."
             maxLength={6}
             autoComplete="one-time-code"
             required
@@ -65,7 +66,7 @@ export function LoginForm({ next, idle }: { next: string; idle: boolean }) {
           />
         ) : (
           <>
-            <Field label="Email or Pay ID" name="login" autoComplete="username" autoCapitalize="none" required />
+            <Field label="Email or Pay ID" name="login" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
             <PasswordField label="Password" name="password" autoComplete="current-password" required />
           </>
         )}

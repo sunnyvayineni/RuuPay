@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { dateAndTime, money } from '@/lib/format';
 import { useBillers } from '@/lib/hooks';
 import { share } from '@/lib/share';
+import { useLast } from '@/lib/use-last';
 import type { Payment } from '@/lib/types';
 import { Face } from './face';
 import { Button } from './ui/button';
@@ -23,15 +24,16 @@ export const receiptText = (payment: Payment) =>
     .filter(Boolean)
     .join('\n');
 
-export function Receipt({ payment, myId, onClose }: { payment: Payment | null; myId: number; onClose: () => void }) {
+export function Receipt({ payment: current, myId, onClose }: { payment: Payment | null; myId: number; onClose: () => void }) {
   const { data: billers } = useBillers();
   const path = usePathname();
+  const payment = useLast(current);
   if (!payment) return null;
   const credit = payment.recipientId === myId;
   const [otherId, other] = credit ? [payment.senderId, payment.senderName] : [payment.recipientId, payment.recipientName];
   const failed = payment.status === 'FAILED';
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title={credit ? 'Money received' : 'Payment'}>
+    <Dialog open={!!current} onOpenChange={(open) => !open && onClose()} title={credit ? 'Money received' : 'Payment'}>
       <div className="flex items-center gap-3.5">
         <Face id={otherId} name={other} className="size-11" />
         <div className="min-w-0 flex-1">

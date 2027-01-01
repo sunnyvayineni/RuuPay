@@ -4,16 +4,17 @@ import { useState, type FormEvent } from 'react';
 import { KINDS, KIND_NAMES } from '@/components/biller-kinds';
 import { payTo, usePay } from '@/components/pay-dialog';
 import { Button } from '@/components/ui/button';
-import { AmountField, Field } from '@/components/ui/field';
-import { ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
+import { AmountField, Field, type Problem } from '@/components/ui/field';
+import { PageTitle, Skeleton } from '@/components/ui/misc';
 import { Section } from '@/components/ui/section';
 import { cn } from '@/lib/cn';
 import { money, parseAmount } from '@/lib/format';
 import { useBillers, useWallet } from '@/lib/hooks';
+import { useParam } from '@/lib/use-param';
 import type { BillerKind } from '@/lib/types';
 
-export function BillsPage({ start }: { start: BillerKind }) {
-  const [kind, setKind] = useState(start);
+export function BillsPage() {
+  const [kind, setKind] = useParam('kind', KIND_NAMES);
   return (
     <>
       <PageTitle title="Recharge and bills" />
@@ -34,7 +35,7 @@ export function BillsPage({ start }: { start: BillerKind }) {
                 onClick={() => setKind(name)}
                 className={cn(
                   'flex items-center gap-3 border-transparent px-4 py-2.5 text-left max-lg:flex-col max-lg:gap-1 max-lg:border-b-2 max-lg:px-0 max-lg:text-center max-lg:text-[0.6875rem] sm:max-lg:text-sm lg:border-l-3',
-                  kind === name ? 'border-brand font-semibold lg:bg-soft' : 'text-muted hover:text-ink'
+                  kind === name ? 'border-brand font-semibold lg:bg-soft' : 'text-muted hover:text-ink active:bg-soft'
                 )}
               >
                 <Icon className="size-5.5" strokeWidth={1.75} />
@@ -58,14 +59,14 @@ function Bill({ kind }: { kind: BillerKind }) {
   const biller = choices.find(({ id }) => id === billerId) ?? choices[0];
   const [number, setNumber] = useState('');
   const [amountText, setAmountText] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem>(null);
   const openPayment = usePay();
 
   function review(event: FormEvent) {
     event.preventDefault();
     const amount = parseAmount(amountText);
-    if (!amount) return setProblem('Enter a valid amount, like 250 or 99.50.');
-    if (wallet && amount > wallet.balance) return setProblem(`Your balance is ${money(wallet.balance)}. Try a smaller amount or add money.`);
+    if (!amount) return setProblem({ text: 'Enter a valid amount, like 250 or 99.50.' });
+    if (wallet && amount > wallet.balance) return setProblem({ text: `Your balance is ${money(wallet.balance)}. Try a smaller amount or add money.` });
     setProblem(null);
     const note = kind === 'MOBILE' ? `Recharge ${number}` : `${name} bill ${number}`;
     openPayment(payTo(biller, amount, note), (paid) => {
@@ -91,7 +92,7 @@ function Bill({ kind }: { kind: BillerKind }) {
                 onClick={() => setBillerId(choice.id)}
                 className={cn(
                   'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left',
-                  choice === biller ? 'border-brand bg-brand-soft font-medium' : 'border-line hover:border-ink/40'
+                  choice === biller ? 'border-brand bg-brand-soft font-medium' : 'border-edge hover:border-ink active:bg-soft'
                 )}
               >
                 {choice.fullName}
@@ -101,6 +102,7 @@ function Bill({ kind }: { kind: BillerKind }) {
         </div>
         <Field
           label={numberName}
+          name="number"
           hint={hint}
           inputMode="numeric"
           autoComplete={kind === 'MOBILE' ? 'tel-national' : 'off'}
@@ -110,8 +112,15 @@ function Bill({ kind }: { kind: BillerKind }) {
           value={number}
           onChange={(event) => setNumber(event.target.value.replace(/\D/g, ''))}
         />
-        <AmountField value={amountText} onValue={setAmountText} plans={amounts.length ? amounts : undefined} />
-        {problem && <ErrorNote>{problem}</ErrorNote>}
+        <AmountField
+          value={amountText}
+          onValue={(next) => {
+            setAmountText(next);
+            setProblem(null);
+          }}
+          plans={amounts.length ? amounts : undefined}
+          problem={problem}
+        />
         <Button type="submit" size="lg">
           Continue
         </Button>

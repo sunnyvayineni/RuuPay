@@ -30,6 +30,22 @@ export function Avatar({ name, className }: { name: string; className?: string }
 
 export const Skeleton = ({ className }: { className?: string }) => <div aria-hidden className={cn('animate-pulse rounded-lg bg-soft', className)} />;
 
+/** Rows of people or payments, before they arrive */
+export const RowsSkeleton = ({ rows = 5 }: { rows?: number }) => (
+  <div role="status" aria-label="Loading…">
+    {Array.from({ length: rows }, (_, index) => (
+      <div key={index} className="flex animate-pulse items-center gap-3 py-2.5">
+        <span className="size-10 shrink-0 rounded-full bg-line" />
+        <span className="grid flex-1 gap-2">
+          <span className="h-3.5 w-32 max-w-full rounded bg-line" />
+          <span className="h-3 w-20 rounded bg-line/70" />
+        </span>
+        <span className="h-3.5 w-14 rounded bg-line" />
+      </div>
+    ))}
+  </div>
+);
+
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="flex gap-2 rounded-lg bg-danger-soft px-4 py-3 text-danger">
