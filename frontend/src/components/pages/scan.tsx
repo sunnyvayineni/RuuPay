@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
+import { Section } from '@/components/ui/section';
 import { Choice } from '@/components/ui/tabs';
 import { money, parseAmount } from '@/lib/format';
 import { useProfile } from '@/lib/hooks';
@@ -20,13 +21,11 @@ export function ScanPage({ start }: { start: View }) {
   const [view, setView] = useState<View>(start);
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle
-        title={view === 'scan' ? 'Scan and pay' : 'My code'}
-        text={view === 'scan' ? 'Point the camera at a RuuPay code.' : 'Others scan it to pay you.'}
-      >
+      <PageTitle title="Scan and pay" />
+      <Section className="grid gap-5">
         <Choice label="Scan or show a code" value={view} onValue={setView} options={{ scan: 'Scan', code: 'My code' }} />
-      </PageTitle>
-      {view === 'scan' ? <Scanner /> : <MyCode />}
+        {view === 'scan' ? <Scanner /> : <MyCode />}
+      </Section>
     </div>
   );
 }
@@ -148,7 +147,7 @@ function MyCode() {
   return (
     <div className="grid gap-6">
       <section className="text-center">
-        <p className="text-2xl font-bold">{me.fullName}</p>
+        <p className="text-xl font-semibold">{me.fullName}</p>
         <button
           type="button"
           onClick={copy}
@@ -156,7 +155,7 @@ function MyCode() {
         >
           {payId} <Copy className="size-4" />
         </button>
-        <div data-testid="qr" data-link={link} className="mx-auto mt-4 w-fit rounded-xl border-[0.75rem] border-haldi bg-white p-4">
+        <div data-testid="qr" data-link={link} className="mx-auto mt-4 w-fit rounded-xl border-2 border-haldi bg-white p-5">
           <QRCodeSVG
             value={link}
             size={232}
@@ -166,7 +165,7 @@ function MyCode() {
             imageSettings={{ src: '/icon.svg', width: 44, height: 44, excavate: true }}
           />
         </div>
-        <p className="mt-3 h-7 text-xl font-bold tabular-nums">{amount ? `Asks for ${money(amount)}` : ''}</p>
+        <p className="mt-2 h-6 text-lg font-medium tabular-nums">{amount ? `Asks for ${money(amount)}` : ''}</p>
       </section>
       <Field
         label="Ask for a fixed amount"

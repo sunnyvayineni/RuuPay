@@ -42,7 +42,7 @@ export function Spending() {
   return (
     <Section>
       <SectionTitle title="Your spending" />
-      <div className="grid grid-cols-6 gap-2">
+      <div className="grid grid-cols-6">
         {months.map((month, index) => (
           <button
             key={index}
@@ -50,29 +50,31 @@ export function Spending() {
             aria-pressed={index === chosen}
             aria-label={`${longMonth.format(month.start)}: ${money(month.total)}`}
             onClick={() => setChosen(index)}
-            className="group rounded-lg text-center"
+            className="group text-center"
           >
-            <span className="flex h-28 items-end">
+            <span className="flex h-24 items-end">
               <span
-                className={cn('w-full rounded-md transition-colors', index === chosen ? 'bg-haldi' : 'bg-line group-hover:bg-muted/40')}
+                className={cn('mx-auto w-7 rounded-t transition-colors', index === chosen ? 'bg-haldi' : 'bg-line group-hover:bg-muted/40')}
                 style={{ height: `${Math.max(3, (month.total / highest) * 100)}%` }}
               />
             </span>
-            <span className={cn('mt-1.5 block', index === chosen ? 'font-semibold' : 'text-muted')}>{shortMonth.format(month.start)}</span>
+            <span className={cn('mt-1 block border-t border-line pt-1 text-sm', index === chosen ? 'font-semibold' : 'text-muted')}>
+              {shortMonth.format(month.start)}
+            </span>
           </button>
         ))}
       </div>
-      <p className="mt-5 text-lg">
-        <span className="wide mr-2 text-2xl font-bold tabular-nums">{money(total)}</span>in {longMonth.format(start)}
+      <p className="mt-3">
+        <span className="mr-1.5 text-2xl font-semibold tabular-nums">{money(total)}</span>in {longMonth.format(start)}
       </p>
       <dl className="mt-3 grid gap-3">
         {parts.map((part) => (
           <div key={part.name}>
-            <div className="flex justify-between gap-4 font-medium">
+            <div className="flex justify-between gap-4">
               <dt>{part.name}</dt>
               <dd className="tabular-nums">{shortMoney(part.total)}</dd>
             </div>
-            <div className="mt-1 h-2 rounded-full bg-soft">
+            <div className="mt-0.5 h-1.5 rounded-full bg-soft">
               <div className="h-full rounded-full bg-brand" style={{ width: `${(part.total / total) * 100}%` }} />
             </div>
           </div>

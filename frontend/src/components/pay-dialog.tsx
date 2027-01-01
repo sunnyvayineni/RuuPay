@@ -7,16 +7,18 @@ import { api, messageOf, wasRefused } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useRefreshMoney, useWallet } from '@/lib/hooks';
 import type { Payment, Person } from '@/lib/types';
+import { Face } from './face';
 import { PinField } from './pin-field';
 import { receiptText } from './receipt';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
-import { Avatar, ErrorNote } from './ui/misc';
+import { ErrorNote } from './ui/misc';
 import { share } from '@/lib/share';
 
-export type Order = { name: string; detail: string; amount: number; path: string; body: Record<string, unknown> };
+export type Order = { id: number; name: string; detail: string; amount: number; path: string; body: Record<string, unknown> };
 
 export const payTo = (person: Person, amount: number, note: string): Order => ({
+  id: person.id,
   name: person.fullName,
   detail: note || `${person.payId}@ruupay`,
   amount,
@@ -88,13 +90,13 @@ function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) 
       {order && payment.isSuccess && <Paid payment={payment.data} onClose={() => onClose(true)} />}
       {order && !payment.isSuccess && (
         <>
-          <div className="mb-6 flex items-center gap-3.5 rounded-lg bg-haldi-soft p-4">
-            <Avatar name={order.name} className="size-12 text-lg" />
+          <div className="mb-5 flex items-center gap-3 border-b border-line pb-4">
+            <Face id={order.id} name={order.name} className="size-11" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-lg leading-tight font-semibold">{order.name}</p>
-              <p className="truncate text-muted">{order.detail}</p>
+              <p className="truncate text-lg leading-tight font-medium">{order.name}</p>
+              <p className="truncate text-sm text-muted">{order.detail}</p>
             </div>
-            <p className="wide text-2xl font-bold tabular-nums">{money(order.amount)}</p>
+            <p className="text-2xl font-semibold tabular-nums">{money(order.amount)}</p>
           </div>
           <form onSubmit={submit} className="grid gap-5">
             <PinField
@@ -127,10 +129,10 @@ function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) 
 function Paid({ payment, onClose }: { payment: Payment; onClose: () => void }) {
   return (
     <div role="status" className="text-center">
-      <span className="mx-auto grid size-22 animate-[pop_0.35s_ease-out] place-items-center rounded-full bg-haldi text-night">
-        <Check className="size-11" strokeWidth={2.5} />
+      <span className="mx-auto grid size-16 animate-[pop_0.35s_ease-out] place-items-center rounded-full bg-haldi text-night">
+        <Check className="size-8" strokeWidth={2.75} />
       </span>
-      <p className="wide mt-5 text-3xl font-bold">{money(payment.amount)} sent</p>
+      <p className="mt-4 text-2xl font-semibold">{money(payment.amount)} sent</p>
       <p className="mx-auto mt-1 max-w-xs text-lg text-muted">{payment.recipientName} has the money now.</p>
       <p className="mt-3 text-sm break-all text-muted">{payment.reference}</p>
       <div className="mt-6 flex gap-3">

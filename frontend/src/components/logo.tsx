@@ -3,8 +3,8 @@ import Link from 'next/link';
 /** A rupee sign on a banknote */
 export function Logo({ href = '/' }: { href?: string }) {
   return (
-    <Link href={href} className="wide flex items-center gap-2.5 text-xl font-bold">
-      <svg viewBox="0 0 42 26" aria-hidden className="h-6.5 [--mark:var(--color-haldi)] dark:[--mark:var(--color-night)]">
+    <Link href={href} className="flex items-center gap-2.5 text-xl font-bold [font-stretch:118%]">
+      <svg viewBox="0 0 42 26" aria-hidden className="h-6 [--mark:var(--color-haldi)] dark:[--mark:var(--color-night)]">
         <rect width="42" height="26" rx="4" className="fill-strong" />
         <path d="M5 6v14M37 6v14" className="stroke-(--mark) opacity-45" strokeWidth="1.5" strokeDasharray="2.5 2" />
         <path
