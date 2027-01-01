@@ -28,10 +28,14 @@ public class Transaction {
 
     private String senderUsername;
 
+    private String senderName;
+
     @Column(nullable = false)
     private Long recipientUserId;
 
     private String recipientUsername;
+
+    private String recipientName;
 
     @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal amount;
@@ -90,6 +94,12 @@ public class Transaction {
 
     public String getRecipientUsername() { return recipientUsername; }
     public void setRecipientUsername(String recipientUsername) { this.recipientUsername = recipientUsername; }
+
+    public String getSenderName() { return senderName; }
+    public void setSenderName(String senderName) { this.senderName = senderName; }
+
+    public String getRecipientName() { return recipientName; }
+    public void setRecipientName(String recipientName) { this.recipientName = recipientName; }
 
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }

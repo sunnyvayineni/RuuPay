@@ -26,6 +26,11 @@ public final class Caller {
         return token.getClaim("userId") instanceof Number id && id.longValue() == userId;
     }
 
+    public static Long id(Jwt token) {
+        Number id = token.getClaim("userId");
+        return id.longValue();
+    }
+
     public static boolean isAdmin(Jwt token) {
         return "ROLE_ADMIN".equals(token.getClaimAsString("role"));
     }

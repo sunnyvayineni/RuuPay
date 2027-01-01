@@ -63,6 +63,11 @@ public class LiveUpdates {
                 send(change.userId(), page, SseEmitter.event().name("wallet").data(change, MediaType.APPLICATION_JSON))));
     }
 
+    public void send(Notice notice) {
+        sender.execute(() -> pagesOf(notice.userId()).forEach(page ->
+                send(notice.userId(), page, SseEmitter.event().name("request").data(notice, MediaType.APPLICATION_JSON))));
+    }
+
     /** Keeps connections open and finds the ones that are gone. */
     @Scheduled(fixedRate = 15_000)
     void keepAlive() {

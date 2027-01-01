@@ -17,6 +17,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByUsername(String username);
     boolean existsByEmail(String email);
 
-    @Query("SELECT u FROM User u WHERE LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :query, '%'))")
+    Optional<User> findByPayId(String payId);
+    boolean existsByPayId(String payId);
+    List<User> findByBillerKindIsNotNullOrderById();
+    long countByBillerKindIsNull();
+
+    @Query("""
+            SELECT u FROM User u WHERE u.billerKind IS NULL AND (
+                LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%'))
+                OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :query, '%')) OR u.payId LIKE LOWER(CONCAT('%', :query, '%')))""")
     List<User> searchUsers(@Param("query") String query);
 }

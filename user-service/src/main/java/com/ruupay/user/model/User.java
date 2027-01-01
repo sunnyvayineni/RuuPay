@@ -19,8 +19,19 @@ public class User {
     @Column(unique = true, nullable = false, length = 128)
     private String email;
 
+    // What people type or scan to pay someone: "asha" in asha@ruupay. Unlike usernames, it never repeats.
+    @Column(unique = true, length = 64)
+    private String payId;
+
     @Column(nullable = false, length = 255)
     private String password;
+
+    // Hash of the 4-digit PIN that every payment needs
+    private String paymentPin;
+
+    // Only for the companies people can pay bills to, such as MOBILE or WATER
+    @Column(length = 20)
+    private String billerKind;
 
     @Column(nullable = false, length = 100)
     private String fullName;
@@ -75,6 +86,15 @@ public class User {
         this.phone = phone;
         this.role = role;
     }
+
+    public String getPayId() { return payId; }
+    public void setPayId(String payId) { this.payId = payId; }
+
+    public String getPaymentPin() { return paymentPin; }
+    public void setPaymentPin(String paymentPin) { this.paymentPin = paymentPin; }
+
+    public String getBillerKind() { return billerKind; }
+    public void setBillerKind(String billerKind) { this.billerKind = billerKind; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

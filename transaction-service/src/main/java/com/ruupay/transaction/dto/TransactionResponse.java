@@ -9,8 +9,10 @@ public class TransactionResponse {
     private String idempotencyKey;
     private Long senderUserId;
     private String senderUsername;
+    private String senderName;
     private Long recipientUserId;
     private String recipientUsername;
+    private String recipientName;
     private BigDecimal amount;
     private String currency;
     private String status;
@@ -43,6 +45,12 @@ public class TransactionResponse {
 
     public String getRecipientUsername() { return recipientUsername; }
     public void setRecipientUsername(String recipientUsername) { this.recipientUsername = recipientUsername; }
+
+    public String getSenderName() { return senderName; }
+    public void setSenderName(String senderName) { this.senderName = senderName; }
+
+    public String getRecipientName() { return recipientName; }
+    public void setRecipientName(String recipientName) { this.recipientName = recipientName; }
 
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }

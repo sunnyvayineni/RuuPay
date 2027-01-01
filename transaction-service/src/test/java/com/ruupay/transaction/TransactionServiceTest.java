@@ -47,7 +47,7 @@ class TransactionServiceTest {
 
     @Test
     void testProcessTransferSuccess() {
-        TransferRequest req = new TransferRequest(1L, "bob", null, new BigDecimal("100.00"), "IDEM-001", "Dinner split");
+        TransferRequest req = withPin(new TransferRequest(1L, "bob", null, new BigDecimal("100.00"), "IDEM-001", "Dinner split"));
 
         when(transactionRepository.findByIdempotencyKey("IDEM-001")).thenReturn(Optional.empty());
 
@@ -169,6 +169,21 @@ class TransactionServiceTest {
     }
 
     @Test
+    void aWrongPinStopsThePayment() {
+        twoPeople();
+        doThrow(new FeignException.BadRequest("400", call(), "{\"error\": \"Wrong payment PIN\"}".getBytes(StandardCharsets.UTF_8), Map.of()))
+                .when(userClient).checkPaymentPin(eq(1L), any());
+
+        Exception refusal = assertThrows(IllegalArgumentException.class, () -> transactionService.processTransfer(payment("bob")));
+        assertEquals("Wrong payment PIN", refusal.getMessage());
+        TransferRequest withoutPin = payment("bob");
+        withoutPin.setPin(null);
+        assertThrows(IllegalArgumentException.class, () -> transactionService.processTransfer(withoutPin));
+        verify(walletClient, never()).transferInternal(any());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
     void sharedUsernameIsRefused() {
         twoPeople();
         when(userClient.findUsers("sam")).thenReturn(java.util.List.of(
@@ -186,7 +201,12 @@ class TransactionServiceTest {
     }
 
     private static TransferRequest payment(String recipient) {
-        return new TransferRequest(1L, recipient, null, new BigDecimal("100.00"), "KEY", "Dinner");
+        return withPin(new TransferRequest(1L, recipient, null, new BigDecimal("100.00"), "KEY", "Dinner"));
+    }
+
+    private static TransferRequest withPin(TransferRequest request) {
+        request.setPin("4821");
+        return request;
     }
 
     private static Request call() {

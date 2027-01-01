@@ -1,5 +1,6 @@
 package com.ruupay.transaction.client;
 
+import com.ruupay.transaction.dto.Notice;
 import com.ruupay.transaction.dto.TransferInternalRequest;
 import com.ruupay.transaction.dto.TransferResult;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -11,4 +12,7 @@ public interface WalletClient {
 
     @PostMapping("/api/wallets/transfer-internal")
     TransferResult transferInternal(@RequestBody TransferInternalRequest request);
+
+    @PostMapping("/api/wallets/notices")
+    void sendNotice(@RequestBody Notice notice);
 }

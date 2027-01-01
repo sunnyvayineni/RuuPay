@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 @Service
@@ -62,6 +63,10 @@ public class UserService {
                 "ROLE_USER"
         );
 
+        user.setPayId(freePayId(user.getUsername()));
+        if (req.getPaymentPin() != null) {
+            user.setPaymentPin(passwordEncoder.encode(req.getPaymentPin()));
+        }
         User savedUser = userRepository.save(user);
 
         // Auto-provision user wallet in wallet-service
@@ -152,6 +157,56 @@ public class UserService {
         log.info("Updated 2FA settings for user: {} (enabled: {}, biometric: {})", user.getId(), req.isEnable2fa(), req.isEnableBiometric());
     }
 
+    /** "Asha Reddy" becomes asha.reddy, or asha.reddy482 if that is taken. */
+    private String freePayId(String username) {
+        String wanted = username.toLowerCase().replaceAll("[^a-z0-9]+", ".").replaceAll("^\\.|\\.$", "");
+        if (wanted.length() < 3) {
+            wanted = "user" + wanted;
+        }
+        String payId = wanted;
+        while (userRepository.existsByPayId(payId)) {
+            payId = wanted + ThreadLocalRandom.current().nextInt(100, 100_000);
+        }
+        return payId;
+    }
+
+    /** Needs the password, so an open browser is not enough to replace the PIN. */
+    public void setPaymentPin(Long userId, PaymentPinRequest req) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        String account = "password:" + userId;
+        attemptLimiter.check(account);
+        if (!passwordEncoder.matches(req.password(), user.getPassword())) {
+            throw new IllegalArgumentException("This password is not right");
+        }
+        attemptLimiter.succeeded(account);
+        user.setPaymentPin(passwordEncoder.encode(req.pin()));
+        userRepository.save(user);
+        log.info("User {} changed the payment PIN", userId);
+    }
+
+    /** Called by transaction-service before money moves. */
+    public void checkPaymentPin(Long userId, String pin) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (user.getPaymentPin() == null) {
+            throw new IllegalArgumentException("Set up your payment PIN first");
+        }
+        String account = "payment-pin:" + userId;
+        attemptLimiter.check(account);
+        if (pin == null || !passwordEncoder.matches(pin, user.getPaymentPin())) {
+            throw new IllegalArgumentException("Wrong payment PIN");
+        }
+        attemptLimiter.succeeded(account);
+    }
+
+    /** The companies people can pay bills to */
+    public List<UserProfileResponse> getBillers() {
+        return userRepository.findByBillerKindIsNotNullOrderById().stream()
+                .map(u -> toProfile(u).publicPart())
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public BankDetailsResponse linkBankAccount(BankLinkRequest req) {
         User user = userRepository.findById(req.getUserId())
@@ -191,6 +246,7 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
         UserProfileResponse profile = toProfile(user);
         profile.setTwoFactorEnabled(user.isTwoFactorEnabled());
+        profile.setPaymentPinSet(user.getPaymentPin() != null);
         return profile;
     }
 
@@ -216,6 +272,12 @@ public class UserService {
 
     public List<UserProfileResponse> findExact(String identifier) {
         String wanted = identifier.trim();
+        // Before the email, so nobody can take over a Pay ID by registering it as an email address
+        if (wanted.toLowerCase().endsWith("@ruupay")) {
+            return userRepository.findByPayId(wanted.toLowerCase().replace("@ruupay", "")).stream()
+                    .map(this::toProfile)
+                    .collect(Collectors.toList());
+        }
         return userRepository.findByEmail(wanted.toLowerCase())
                 .map(user -> List.of(user))
                 .orElseGet(() -> userRepository.findAllByUsername(wanted)).stream()
@@ -224,7 +286,7 @@ public class UserService {
     }
 
     public long countUsers() {
-        return userRepository.count();
+        return userRepository.countByBillerKindIsNull();
     }
 
     /** Usernames can repeat, so a username only identifies someone when one person has it. */
@@ -237,7 +299,10 @@ public class UserService {
     }
 
     private UserProfileResponse toProfile(User u) {
-        return new UserProfileResponse(u.getId(), u.getUsername(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getCreatedAt());
+        UserProfileResponse profile = new UserProfileResponse(u.getId(), u.getUsername(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getCreatedAt());
+        profile.setPayId(u.getPayId());
+        profile.setBillerKind(u.getBillerKind());
+        return profile;
     }
 
     @Transactional
@@ -268,7 +333,7 @@ public class UserService {
 
         User updated = userRepository.save(user);
         log.info("Updated user {} in ruupay_user_db", userId);
-        return new UserProfileResponse(updated.getId(), updated.getUsername(), updated.getEmail(), updated.getFullName(), updated.getPhone(), updated.getRole(), updated.getCreatedAt());
+        return toProfile(updated);
     }
 
     @Transactional
