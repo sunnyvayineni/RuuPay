@@ -2,11 +2,12 @@
 
 import { Download, Printer, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Row } from '@/components/activity';
+import { otherSide, Row } from '@/components/activity';
 import { Receipt } from '@/components/receipt';
 import { Button } from '@/components/ui/button';
 import { inputClass } from '@/components/ui/field';
 import { Empty, PageTitle, Skeleton } from '@/components/ui/misc';
+import { Section } from '@/components/ui/section';
 import { Choice } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
 import { dayName, money, shortTime } from '@/lib/format';
@@ -61,66 +62,68 @@ export function LedgerPage() {
   const days = Map.groupBy(shown ?? [], ({ entry }) => dayName(entry.createdAt));
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-2 sm:gap-4 lg:gap-0">
       {me && (
         <p className="mb-4 hidden print:block">
           RuuPay statement of {me.fullName}, {me.payId}@ruupay. Demo with play money, not a bank document.
         </p>
       )}
-      <PageTitle title="History">
-        <div className="flex gap-2 print:hidden">
-          <Button look="outline" disabled={!shown?.length} onClick={() => window.print()} className="max-sm:hidden">
-            <Printer /> Print
-          </Button>
-          <Button
-            look="outline"
-            disabled={!shown?.length}
-            onClick={() =>
-              download(
-                shown!.map(({ entry }) => entry),
-                payments
-              )
-            }
-          >
-            <Download /> Download
-          </Button>
-        </div>
-      </PageTitle>
-
-      <dl className="mb-6 grid grid-cols-2 gap-6 sm:flex sm:gap-16">
-        {(['CREDIT', 'DEBIT'] as const).map((type) => (
-          <div key={type}>
-            <dt className="text-muted">{type === 'CREDIT' ? 'In' : 'Out'}, last 30 days</dt>
-            <dd className={cn('wide text-2xl font-bold tabular-nums sm:text-3xl', type === 'CREDIT' && 'text-good')}>
-              {entries ? money(total(entries, type)) : <Skeleton className="h-9 w-32" />}
-            </dd>
+      <PageTitle title="History" />
+      <Section className="lg:mb-4">
+        <div className="mb-3 flex items-start justify-between gap-4">
+          <dl className="flex gap-8">
+            {(['CREDIT', 'DEBIT'] as const).map((type) => (
+              <div key={type}>
+                <dt className="text-sm text-muted">{type === 'CREDIT' ? 'In' : 'Out'}, last 30 days</dt>
+                <dd className={cn('text-2xl font-semibold tabular-nums', type === 'CREDIT' && 'text-good')}>
+                  {entries ? money(total(entries, type)) : <Skeleton className="h-9 w-32" />}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex gap-2 print:hidden">
+            <Button look="outline" size="sm" disabled={!shown?.length} onClick={() => window.print()} className="max-sm:hidden">
+              <Printer /> Print
+            </Button>
+            <Button
+              look="outline"
+              disabled={!shown?.length}
+              onClick={() =>
+                download(
+                  shown!.map(({ entry }) => entry),
+                  payments
+                )
+              }
+            >
+              <Download /> <span className="max-sm:sr-only">Download</span>
+            </Button>
           </div>
-        ))}
-      </dl>
+        </div>
 
-      <div className="flex flex-wrap gap-3 print:hidden">
-        <Choice label="Show" value={filter} onValue={setFilter} options={{ ALL: 'All', CREDIT: 'In', DEBIT: 'Out' }} />
-        <label className="relative min-w-48 flex-1">
-          <span className="sr-only">Search your history</span>
-          <Search className="pointer-events-none absolute top-3.5 left-4 size-5 text-muted" />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" className={cn(inputClass, 'h-12 pl-12')} />
-        </label>
-      </div>
+        <div className="grid gap-4 print:hidden">
+          <Choice label="Show" value={filter} onValue={setFilter} options={{ ALL: 'All', CREDIT: 'In', DEBIT: 'Out' }} />
+          <label className="relative block">
+            <span className="sr-only">Search your history</span>
+            <Search className="pointer-events-none absolute top-3 left-3.5 size-5 text-muted" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" className={cn(inputClass, 'h-11 pl-11')} />
+          </label>
+        </div>
 
-      <div className="mt-4">
-        <Check entries={entries} userId={me?.id} shown={fingerprints} onShown={setFingerprints} />
-      </div>
+        <div className="mt-3">
+          <Check entries={entries} userId={me?.id} shown={fingerprints} onShown={setFingerprints} />
+        </div>
+      </Section>
 
       {!shown || !me ? (
-        <Skeleton className="mt-8 h-64" />
+        <Skeleton className="h-64" />
       ) : !shown.length ? (
-        <div className="mt-8">
+        <Section>
           <Empty title="No entries" text={entries?.length ? 'Nothing matches your search.' : 'Your first payment appears here.'} />
-        </div>
+        </Section>
       ) : (
         [...days].map(([day, items]) => (
-          <section key={day} className="mt-8">
-            <h2 className="mb-1 border-b border-line pb-2 text-xl font-bold">{day}</h2>
+          <Section key={day} className="pb-2 sm:pb-2 lg:mb-4">
+            <h2 className="mb-1 text-sm text-muted">{day}</h2>
             <ul>
               {items.map(({ entry, title, note }) => {
                 const payment = payments.find((p) => p.reference === entry.reference);
@@ -132,14 +135,14 @@ export function LedgerPage() {
                     time={shortTime(entry.createdAt)}
                     amount={entry.amount}
                     credit={entry.kind === 'CREDIT'}
-                    person={!!payment}
+                    other={payment && otherSide(payment, me.id)}
                     detail={fingerprints ? entry.hash : undefined}
                     onClick={payment && (() => setOpen(payment))}
                   />
                 );
               })}
             </ul>
-          </section>
+          </Section>
         ))
       )}
       <Receipt payment={open} myId={me?.id ?? 0} onClose={() => setOpen(null)} />
@@ -159,26 +162,24 @@ function Check({ entries, userId, shown, onShown }: { entries?: LedgerEntry[]; u
     };
   }, [entries, userId]);
 
-  if (!entries || result?.entries !== entries) return <Skeleton className="h-20 rounded-lg" />;
+  if (!entries || result?.entries !== entries) return <Skeleton className="h-6" />;
   const { broken } = result;
   const Icon = broken ? ShieldAlert : ShieldCheck;
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg p-4', broken ? 'bg-danger-soft text-danger' : 'bg-good-soft text-good')}>
-      <Icon className="size-7 shrink-0" />
-      <div role="status" className="min-w-0 flex-1">
-        <p className="text-lg leading-snug font-semibold">
-          {broken ? 'This history was changed' : entries.length === 1 ? 'Your entry is intact' : `All ${entries.length} entries are intact`}
-        </p>
-        <p>{broken ? `The fingerprint of entry ${broken.no} does not match.` : 'Your browser checked the fingerprint of every one.'}</p>
-      </div>
-      <button
-        type="button"
-        aria-pressed={shown}
-        onClick={() => onShown(!shown)}
-        className="rounded-md text-left font-semibold underline underline-offset-4 max-sm:basis-full max-sm:pl-11"
-      >
-        {shown ? 'Hide fingerprints' : 'Show fingerprints'}
-      </button>
+    <div className={cn('flex gap-2', broken ? 'text-danger' : 'text-muted')}>
+      <Icon className={cn('mt-0.5 size-4.5 shrink-0', !broken && 'text-good')} />
+      <p>
+        <span role="status">
+          {broken
+            ? `This history was changed. The fingerprint of entry ${broken.no} does not match. `
+            : entries.length === 1
+              ? 'Your entry is intact. '
+              : `All ${entries.length} entries are intact. `}
+        </span>
+        <button type="button" aria-pressed={shown} onClick={() => onShown(!shown)} className="text-brand underline-offset-4 hover:underline">
+          {shown ? 'Hide fingerprints' : 'Show fingerprints'}
+        </button>
+      </p>
     </div>
   );
 }

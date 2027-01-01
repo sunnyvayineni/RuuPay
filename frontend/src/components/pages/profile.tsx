@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Copy, LogOut } from 'lucide-react';
+import { ChevronRight, Copy, LogOut } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { InstallApp } from '@/components/install-app';
@@ -23,20 +23,25 @@ export function ProfilePage() {
   const { data: me } = useProfile();
   return (
     <>
-      <PageTitle title="Profile">
-        <Button look="outline" onClick={() => logout()}>
-          <LogOut /> Sign out
-        </Button>
-      </PageTitle>
+      <PageTitle title="Profile" />
       {me ? (
-        <div className="grid grid-cols-1 items-start gap-x-16 gap-y-12 lg:grid-cols-2">
-          <div className="grid grid-cols-1 gap-12">
+        <div className="grid grid-cols-1 items-start gap-2 sm:gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:gap-4">
             <Details me={me} />
             <Look />
           </div>
-          <div className="grid grid-cols-1 gap-12">
+          <div className="grid grid-cols-1 gap-2 sm:gap-4">
             <Security me={me} />
             <Devices />
+            <Section className="p-0 sm:p-0">
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="flex w-full items-center gap-2.5 px-4 py-3 text-lg text-danger hover:bg-soft sm:rounded-lg sm:px-5"
+              >
+                <LogOut className="size-4.5" /> Sign out
+              </button>
+            </Section>
           </div>
         </div>
       ) : (
@@ -68,10 +73,10 @@ function Details({ me }: { me: Profile }) {
   const { submit, busy, error } = useForm('me', { done: 'Saved' });
   return (
     <Section>
-      <div className="mb-6 flex items-center gap-4">
-        <Avatar name={me.fullName} className="size-14 text-lg" />
+      <div className="mb-4 flex items-center gap-3">
+        <Avatar name={me.fullName} className="size-12 text-lg" />
         <div className="min-w-0">
-          <p className="truncate text-xl leading-snug font-bold">{me.fullName}</p>
+          <p className="truncate text-lg leading-snug font-semibold">{me.fullName}</p>
           <p className="truncate text-muted">{me.payId}@ruupay</p>
         </div>
       </div>
@@ -94,7 +99,7 @@ function Look() {
   return (
     <Section>
       <SectionTitle title="App" />
-      <p className="mb-2 font-medium">Colors</p>
+      <p className="text-muted">Colors</p>
       <Choice
         label="Colors"
         value={theme}
@@ -109,16 +114,21 @@ function Look() {
   );
 }
 
-function Setting({ name, text, badge, children }: { name: string; text: string; badge?: ReactNode; children: ReactNode }) {
+function Setting({ name, text, state, onClick }: { name: string; text: string; state?: ReactNode; onClick: () => void }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0">
-      <div className="min-w-48 flex-1">
-        <p className="flex items-center gap-2.5 text-lg font-semibold">
-          {name} {badge}
-        </p>
-        <p className="text-muted">{text}</p>
-      </div>
-      {children}
+    <li>
+      <button
+        type="button"
+        onClick={onClick}
+        className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-3 px-4 py-3 text-left hover:bg-soft sm:-mx-5 sm:w-[calc(100%+2.5rem)] sm:px-5"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg leading-snug">{name}</span>
+          <span className="block text-sm text-muted">{text}</span>
+        </span>
+        {state}
+        <ChevronRight className="size-5 shrink-0 text-muted" />
+      </button>
     </li>
   );
 }
@@ -131,35 +141,21 @@ function Security({ me }: { me: Profile }) {
   return (
     <Section>
       <SectionTitle title="Security" />
-      <ul className="divide-y divide-line">
-        <Setting name="Payment PIN" text="4 digits for every payment.">
-          <Button look="outline" size="sm" onClick={() => setOpen('pin')}>
-            Change PIN
-          </Button>
-        </Setting>
-        <Setting name="Password" text="Changing it signs out your other devices.">
-          <Button look="outline" size="sm" onClick={() => setOpen('password')}>
-            Change password
-          </Button>
-        </Setting>
+      <ul className="-mb-3 divide-y divide-line">
+        <Setting name="Payment PIN" text="4 digits for every payment" onClick={() => setOpen('pin')} />
+        <Setting name="Change password" text="Signs out your other devices" onClick={() => setOpen('password')} />
         <Setting
           name="Recovery code"
-          text="Opens your wallet if you forget your password."
-          badge={<Badge tone={me.recoveryCode ? 'good' : 'wait'}>{me.recoveryCode ? 'Ready' : 'Missing'}</Badge>}
-        >
-          <Button look={me.recoveryCode ? 'outline' : 'primary'} size="sm" onClick={() => setOpen('recovery')}>
-            {me.recoveryCode ? 'New recovery code' : 'Create recovery code'}
-          </Button>
-        </Setting>
+          text="For when you forget your password"
+          state={<span className={me.recoveryCode ? 'text-good' : 'text-danger'}>{me.recoveryCode ? 'Ready' : 'Missing'}</span>}
+          onClick={() => setOpen('recovery')}
+        />
         <Setting
           name="Sign-in code"
-          text="6 more digits after your password."
-          badge={<Badge tone={me.signInCode ? 'good' : 'plain'}>{me.signInCode ? 'On' : 'Off'}</Badge>}
-        >
-          <Button look="outline" size="sm" onClick={() => setOpen('code')}>
-            {me.signInCode ? 'Turn off code' : 'Set up a code'}
-          </Button>
-        </Setting>
+          text="6 more digits after your password"
+          state={<span className="text-muted">{me.signInCode ? 'On' : 'Off'}</span>}
+          onClick={() => setOpen('code')}
+        />
       </ul>
       <Dialog open={open === 'pin'} onOpenChange={close} title="New payment PIN" text="Do not use your birth year.">
         <SetPin onDone={close} />
@@ -292,8 +288,8 @@ function Devices() {
           {sessions.map((session) => (
             <li key={session.id} className="flex items-center justify-between gap-4 py-3 first:pt-0">
               <div>
-                <p className="text-lg leading-snug font-semibold">{session.device}</p>
-                <p className="text-muted">Signed in: {when(session.createdAt)}</p>
+                <p className="text-lg leading-snug">{session.device}</p>
+                <p className="text-sm text-muted">Signed in: {when(session.createdAt)}</p>
               </div>
               {session.current && <Badge tone="good">This device</Badge>}
             </li>

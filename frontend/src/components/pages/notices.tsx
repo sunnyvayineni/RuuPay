@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Empty, PageTitle, Skeleton } from '@/components/ui/misc';
+import { Section } from '@/components/ui/section';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { when } from '@/lib/format';
@@ -40,33 +41,37 @@ export function NoticesPage() {
   }, [unread, client]);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-xl">
       <PageTitle title="Notifications" />
       {!notices ? (
         <Skeleton className="h-64" />
       ) : !notices.length ? (
-        <Empty title="Nothing new" text="Money you receive, requests and new sign-ins appear here." />
+        <Section>
+          <Empty title="Nothing new" text="Money you receive, requests and new sign-ins appear here." />
+        </Section>
       ) : (
-        <ul className="-mx-3">
-          {notices.map((notice) => {
-            const { icon: Icon, page, text } = KINDS[notice.kind];
-            const isNew = fresh.has(notice.id);
-            return (
-              <li key={notice.id}>
-                <Link href={page} className="flex items-start gap-3.5 rounded-lg px-3 py-3 hover:bg-soft">
-                  <span className={cn('grid size-11 shrink-0 place-items-center rounded-full', isNew ? 'bg-haldi text-night' : 'bg-soft text-muted')}>
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={cn('block text-lg leading-snug', isNew ? 'font-bold' : 'font-semibold')}>{noticeTitle(notice)}</span>
-                    <span className="block text-muted">{notice.note ?? text}</span>
-                  </span>
-                  <span className="shrink-0 pt-0.5 text-muted">{when(notice.createdAt)}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <Section className="py-2 sm:py-2">
+          <ul className="divide-y divide-line">
+            {notices.map((notice) => {
+              const { icon: Icon, page, text } = KINDS[notice.kind];
+              const isNew = fresh.has(notice.id);
+              return (
+                <li key={notice.id}>
+                  <Link href={page} className="flex items-start gap-3 py-3">
+                    <span className={cn('mt-0.5 grid size-9 shrink-0 place-items-center rounded-full', isNew ? 'bg-haldi text-night' : 'bg-soft text-muted')}>
+                      <Icon className="size-4.5" strokeWidth={1.9} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn('block text-lg leading-snug', isNew && 'font-semibold')}>{noticeTitle(notice)}</span>
+                      <span className="block text-sm text-muted">{notice.note ? `${when(notice.createdAt)}, ${notice.note}` : when(notice.createdAt)}</span>
+                      {text && <span className="block text-sm text-muted">{text}</span>}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
       )}
     </div>
   );

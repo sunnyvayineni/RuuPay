@@ -29,6 +29,9 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const payId = (name) => `${name}.${run}@ruupay`;
 const shows = (page, balance) => page.getByTestId('balance').filter({ hasText: balance }).waitFor();
 
+/** The open page hears news from the server */
+const connected = (page) => page.locator('[data-live=true]').waitFor({ state: 'attached' });
+
 /** Everyone has a browser of their own */
 async function newPerson(name, options) {
   const page = await (await browser.newContext(options)).newPage();
@@ -43,7 +46,7 @@ async function newPerson(name, options) {
   await page.getByLabel('Choose a payment PIN').fill('4821');
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL('**/dashboard');
-  await page.getByText('Live', { exact: true }).waitFor();
+  await connected(page);
   return page;
 }
 
@@ -65,7 +68,7 @@ let chitra, dev;
 try {
   const visitor = await browser.newPage();
   await visitor.goto(SITE);
-  await visitor.getByText('Up', { exact: true }).waitFor();
+  await visitor.getByText('payments so far').waitFor();
   await visitor.goto(`${SITE}/dashboard`);
   await visitor.waitForURL('**/login');
   console.log('ok  the start page shows that the server is up, and the wallet needs a login');
@@ -134,7 +137,7 @@ try {
   await esha.getByRole('button', { name: 'Decline' }).click();
   await chitra.getByText('Esha Iyer declined your request for ₹33.33').waitFor();
   await dev.goto(`${SITE}/dashboard`);
-  await dev.getByText('Someone asks for money').waitFor();
+  await dev.getByText('Requests for you').waitFor();
   await dev.getByRole('button', { name: 'Pay', exact: true }).click();
   await enterPin(dev);
   await dev.getByText('₹33.33 sent').waitFor();
@@ -160,17 +163,17 @@ try {
   console.log('ok  the browser confirms the ledger, the limit is shown, and money can be added');
 
   await dev.goto(`${SITE}/profile`);
-  await dev.getByRole('button', { name: 'Create recovery code' }).click();
+  await dev.getByRole('button', { name: /^Recovery code/ }).click();
   await dev.getByLabel('Your password').fill('correct horse');
   await dev.getByRole('button', { name: 'Show my code' }).click();
   const recoveryCode = (await dev.getByTestId('recovery-code').innerText()).trim();
   await dev.getByRole('button', { name: 'I saved it' }).click();
-  await dev.getByRole('button', { name: 'Set up a code' }).click();
+  await dev.getByRole('button', { name: /^Sign-in code/ }).click();
   await dev.getByLabel('New code').fill('482913');
   await dev.getByLabel('Your password').fill('correct horse');
   await dev.getByRole('button', { name: 'Turn on' }).click();
-  await dev.getByRole('button', { name: 'Turn off code' }).waitFor();
-  await dev.getByRole('button', { name: 'Sign out' }).first().click();
+  await dev.getByRole('button', { name: /^Sign-in code.*On$/ }).waitFor();
+  await dev.getByRole('button', { name: 'Sign out', exact: true }).click();
   await dev.waitForURL('**/login');
   await dev.getByLabel('Email or Pay ID').fill(payId('dev'));
   await dev.getByLabel('Password', { exact: true }).fill('correct horse');
@@ -197,14 +200,13 @@ try {
   await visitor.getByLabel('New password').fill('battery staple');
   await visitor.getByRole('button', { name: 'Change password' }).click();
   await visitor.getByText('Password changed').waitFor();
-  await dev.goto(`${SITE}/wallet`);
-  await dev.waitForURL('**/login'); // the old login ended
+  await dev.waitForURL('**/login'); // the old login ended, and the open page notices by itself
   console.log('ok  a forgotten password is replaced with the recovery code');
 
   const page = await esha.context().newPage();
   await page.clock.install();
   await page.goto(`${SITE}/dashboard`);
-  await page.getByText('Live', { exact: true }).waitFor();
+  await connected(page);
   await esha.close();
   await page.clock.runFor(29.5 * 60_000);
   await page.getByText('Are you still there?').waitFor();

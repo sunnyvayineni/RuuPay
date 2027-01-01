@@ -4,16 +4,16 @@ import { Tabs as Radix } from 'radix-ui';
 
 type Props<T extends string> = { value: T; onValue: (value: T) => void; options: Record<T, string>; label: string };
 
-/** A row of choices, one of which is active */
+/** A row of choices, one of which is underlined */
 export function Choice<T extends string>({ value, onValue, options, label }: Props<T>) {
   return (
     <Radix.Root value={value} onValueChange={(next) => onValue(next as T)}>
-      <Radix.List aria-label={label} className="inline-flex rounded-lg bg-soft p-1">
+      <Radix.List aria-label={label} className="flex gap-6 border-b border-line">
         {(Object.keys(options) as T[]).map((option) => (
           <Radix.Trigger
             key={option}
             value={option}
-            className="h-10 rounded-md px-4 font-semibold text-muted transition-colors data-[state=active]:bg-strong data-[state=active]:text-on-strong"
+            className="-mb-px h-10 border-b-2 border-transparent text-lg text-muted data-[state=active]:border-brand data-[state=active]:font-semibold data-[state=active]:text-ink"
           >
             {options[option]}
           </Radix.Trigger>

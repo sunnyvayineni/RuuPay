@@ -22,7 +22,7 @@ const TINTS = ['bg-face-1', 'bg-face-2', 'bg-face-3', 'bg-face-4', 'bg-face-5'];
 export function Avatar({ name, className }: { name: string; className?: string }) {
   const tint = TINTS[[...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % TINTS.length];
   return (
-    <span aria-hidden className={cn('grid size-10 shrink-0 place-items-center rounded-full font-bold text-night', tint, className)}>
+    <span aria-hidden className={cn('grid size-10 shrink-0 place-items-center rounded-full font-semibold text-night', tint, className)}>
       {initials(name)}
     </span>
   );
@@ -41,22 +41,20 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 
 export function Empty({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg bg-soft p-6">
-      <p className="text-lg font-semibold">{title}</p>
+    <div className="py-3">
+      <p className="text-lg font-medium">{title}</p>
       <p className="mt-0.5 max-w-sm text-muted">{text}</p>
       {children && <div className="mt-4">{children}</div>}
     </div>
   );
 }
 
-export function PageTitle({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+/** On a phone, the bar at the top shows the title */
+export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="wide text-3xl font-bold sm:text-4xl">{title}</h1>
-        {text && <p className="mt-1 text-lg text-muted">{text}</p>}
-      </div>
-      {children}
+    <header className="flex items-center justify-between gap-4 lg:mb-5">
+      <h1 className="text-2xl font-semibold max-lg:sr-only">{title}</h1>
+      <div className="max-lg:mb-2 max-lg:ml-auto empty:hidden">{children}</div>
     </header>
   );
 }

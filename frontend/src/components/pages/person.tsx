@@ -2,11 +2,12 @@
 
 import { Check, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Face } from '@/components/face';
 import { payTo, usePay } from '@/components/pay-dialog';
 import { Receipt } from '@/components/receipt';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
-import { Avatar, ErrorNote, Skeleton } from '@/components/ui/misc';
+import { ErrorNote, Skeleton } from '@/components/ui/misc';
 import { toast } from 'sonner';
 import { messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -32,12 +33,12 @@ export function PersonPage({ id }: { id: number }) {
   if (!person || !shared || !me) return <Skeleton className="h-96 rounded-lg" />;
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-11.5rem)] min-h-112 max-w-2xl flex-col overflow-hidden rounded-xl border border-line bg-surface lg:h-[calc(100dvh-6rem)]">
-      <header className="flex items-center gap-3.5 border-b border-line p-4">
-        <Avatar name={person.fullName} className="size-11" />
+    <div className="mx-auto flex h-[calc(100dvh-7.5rem)] min-h-112 max-w-xl flex-col overflow-hidden bg-surface max-sm:-mx-4 max-sm:-mt-2 sm:rounded-lg lg:h-[calc(100dvh-7.5rem)]">
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <Face id={person.id} name={person.fullName} />
         <div className="min-w-0">
-          <h1 className="truncate text-xl leading-snug font-bold">{person.fullName}</h1>
-          <p className="truncate text-muted">{person.payId}@ruupay</p>
+          <h1 className="truncate text-lg leading-snug font-semibold">{person.fullName}</h1>
+          <p className="truncate text-sm text-muted">{person.payId}@ruupay</p>
         </div>
       </header>
 
@@ -48,20 +49,17 @@ export function PersonPage({ id }: { id: number }) {
           const failed = payment.status === 'FAILED';
           const Icon = failed ? X : Check;
           return (
-            <li key={payment.reference} className={cn('max-w-[80%] min-w-52', sent && 'self-end')}>
+            <li key={payment.reference} className={cn('max-w-[75%] min-w-44', sent && 'self-end')}>
               <button
                 type="button"
                 onClick={() => setOpen(payment)}
-                className={cn(
-                  'block w-full rounded-xl p-4 text-left transition-colors',
-                  sent ? 'rounded-br-sm bg-haldi-soft hover:bg-haldi/35' : 'rounded-bl-sm bg-soft hover:bg-line'
-                )}
+                className={cn('block w-full rounded-lg border border-line px-3.5 py-2.5 text-left transition-colors', sent ? 'bg-haldi-soft' : 'hover:bg-soft')}
               >
-                <span className="block text-muted">{sent ? 'You paid' : `${person.fullName.split(' ')[0]} paid you`}</span>
-                <span className="wide block text-3xl font-bold tabular-nums">{money(payment.amount)}</span>
+                <span className="block text-sm text-muted">{sent ? 'You paid' : `${person.fullName.split(' ')[0]} paid you`}</span>
+                <span className="block text-2xl font-semibold tabular-nums">{money(payment.amount)}</span>
                 {payment.note && <span className="mt-1 block">{payment.note}</span>}
-                <span className="mt-1.5 flex items-center gap-1.5 text-muted">
-                  <Icon className="size-4" />
+                <span className="mt-1 flex items-center gap-1 text-sm text-muted">
+                  <Icon className="size-3.5" />
                   {failed ? 'Not paid' : 'Paid'}, {when(payment.createdAt)}
                 </span>
               </button>

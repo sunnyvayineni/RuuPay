@@ -5,7 +5,8 @@ import { KINDS, KIND_NAMES } from '@/components/biller-kinds';
 import { payTo, usePay } from '@/components/pay-dialog';
 import { Button } from '@/components/ui/button';
 import { AmountField, Field } from '@/components/ui/field';
-import { Avatar, ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
+import { ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
+import { Section } from '@/components/ui/section';
 import { cn } from '@/lib/cn';
 import { money, parseAmount } from '@/lib/format';
 import { useBillers, useWallet } from '@/lib/hooks';
@@ -15,9 +16,13 @@ export function BillsPage({ start }: { start: BillerKind }) {
   const [kind, setKind] = useState(start);
   return (
     <>
-      <PageTitle title="Recharge and bills" text="The companies are invented, and you pay with play money." />
-      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-8 lg:grid-cols-[15rem_minmax(0,32rem)]">
-        <div role="radiogroup" aria-label="What to pay" className="grid grid-cols-3 gap-1.5 lg:grid-cols-1">
+      <PageTitle title="Recharge and bills" />
+      <div className="grid grid-cols-1 items-start gap-2 sm:gap-4 lg:grid-cols-[14rem_minmax(0,28rem)]">
+        <div
+          role="radiogroup"
+          aria-label="What to pay"
+          className="grid grid-cols-6 bg-surface max-sm:-mx-4 sm:rounded-lg lg:grid-cols-1 lg:overflow-hidden lg:py-2"
+        >
           {KIND_NAMES.map((name) => {
             const { icon: Icon, name: title } = KINDS[name];
             return (
@@ -28,11 +33,11 @@ export function BillsPage({ start }: { start: BillerKind }) {
                 aria-checked={kind === name}
                 onClick={() => setKind(name)}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-4 py-3 text-lg font-medium transition-colors max-lg:flex-col max-lg:gap-1.5 max-lg:px-2 max-lg:text-base',
-                  kind === name ? 'bg-haldi font-semibold text-night' : 'hover:bg-soft'
+                  'flex items-center gap-3 border-transparent px-4 py-2.5 text-left max-lg:flex-col max-lg:gap-1 max-lg:border-b-2 max-lg:px-0 max-lg:text-center max-lg:text-[0.6875rem] sm:max-lg:text-sm lg:border-l-3',
+                  kind === name ? 'border-brand font-semibold lg:bg-soft' : 'text-muted hover:text-ink'
                 )}
               >
-                <Icon className="size-6" strokeWidth={1.9} />
+                <Icon className="size-5.5" strokeWidth={1.75} />
                 {title}
               </button>
             );
@@ -72,44 +77,46 @@ function Bill({ kind }: { kind: BillerKind }) {
 
   if (!biller) return <Skeleton className="h-96 rounded-lg" />;
   return (
-    <form onSubmit={review} className="grid gap-7">
-      <div role="radiogroup" aria-label="Company">
-        <p className="mb-1.5 font-medium">Company</p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {choices.map((choice) => (
-            <button
-              key={choice.id}
-              type="button"
-              role="radio"
-              aria-checked={choice === biller}
-              onClick={() => setBillerId(choice.id)}
-              className={cn(
-                'flex items-center gap-3 rounded-lg border-2 p-2.5 text-left text-lg font-semibold transition-colors',
-                choice === biller ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/40'
-              )}
-            >
-              <Avatar name={choice.fullName} />
-              {choice.fullName}
-            </button>
-          ))}
+    <Section>
+      <form onSubmit={review} className="grid gap-5">
+        <div role="radiogroup" aria-label="Company">
+          <p className="mb-1 text-muted">Company</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {choices.map((choice) => (
+              <button
+                key={choice.id}
+                type="button"
+                role="radio"
+                aria-checked={choice === biller}
+                onClick={() => setBillerId(choice.id)}
+                className={cn(
+                  'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left',
+                  choice === biller ? 'border-brand bg-brand-soft font-medium' : 'border-line hover:border-ink/40'
+                )}
+              >
+                {choice.fullName}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      <Field
-        label={numberName}
-        hint={hint}
-        inputMode="numeric"
-        autoComplete={kind === 'MOBILE' ? 'tel-national' : 'off'}
-        pattern={pattern}
-        title={hint}
-        required
-        value={number}
-        onChange={(event) => setNumber(event.target.value.replace(/\D/g, ''))}
-      />
-      <AmountField value={amountText} onValue={setAmountText} plans={amounts.length ? amounts : undefined} />
-      {problem && <ErrorNote>{problem}</ErrorNote>}
-      <Button type="submit" size="lg">
-        Continue
-      </Button>
-    </form>
+        <Field
+          label={numberName}
+          hint={hint}
+          inputMode="numeric"
+          autoComplete={kind === 'MOBILE' ? 'tel-national' : 'off'}
+          pattern={pattern}
+          title={hint}
+          required
+          value={number}
+          onChange={(event) => setNumber(event.target.value.replace(/\D/g, ''))}
+        />
+        <AmountField value={amountText} onValue={setAmountText} plans={amounts.length ? amounts : undefined} />
+        {problem && <ErrorNote>{problem}</ErrorNote>}
+        <Button type="submit" size="lg">
+          Continue
+        </Button>
+        <p className="text-sm text-muted">The companies are made up. You pay with play money.</p>
+      </form>
+    </Section>
   );
 }

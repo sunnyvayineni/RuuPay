@@ -32,8 +32,8 @@ export function InstallApp() {
 
   if (way === 'installed') return null;
   return (
-    <div className="mt-6">
-      <p className="mb-1 font-medium">RuuPay on your home screen</p>
+    <div className="mt-5">
+      <p className="text-muted">RuuPay on your home screen</p>
       {way === 'button' ? (
         <Button
           look="outline"
@@ -47,7 +47,7 @@ export function InstallApp() {
           <Smartphone /> Install the app
         </Button>
       ) : (
-        <p className="text-muted">
+        <p>
           {way === 'apple'
             ? 'In Safari, tap the Share button and then “Add to Home Screen”.'
             : 'Open the menu of your browser and choose “Install” or “Add to home screen”.'}
