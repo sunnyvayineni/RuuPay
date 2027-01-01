@@ -5,8 +5,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.rupeepay</groupId>
-        <artifactId>rupeepay-parent</artifactId>
+        <groupId>com.ruupay</groupId>
+        <artifactId>ruupay-parent</artifactId>
         <version>1.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
@@ -14,7 +14,7 @@
     <artifactId>user-service</artifactId>
     <version>1.0.0</version>
     <name>user-service</name>
-    <description>User and Authentication Service for RupeePay</description>
+    <description>User and Authentication Service for RuuPay</description>
 
     <dependencies>
         <dependency>

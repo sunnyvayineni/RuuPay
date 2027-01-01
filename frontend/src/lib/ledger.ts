@@ -38,7 +38,7 @@ export function explain(entry: LedgerEntry, payments: Payment[] = []) {
       person: credit ? payment.senderUsername : payment.recipientUsername,
     };
   }
-  if (entry.transactionRef.startsWith('INIT-')) return { title: 'Welcome money', note: 'To try RupeePay', person: null };
+  if (entry.transactionRef.startsWith('INIT-')) return { title: 'Welcome money', note: 'To try RuuPay', person: null };
   if (entry.transactionRef.startsWith('ADJ-')) return { title: 'Correction by an admin', note: '', person: null };
   if (entry.transactionRef.startsWith('TXN-')) return { title: credit ? 'Money received' : 'Money sent', note: '', person: null };
   return { title: credit ? 'Money added' : 'Money withdrawn', note: entry.description ?? '', person: null };

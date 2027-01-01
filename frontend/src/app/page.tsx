@@ -60,7 +60,7 @@ export default async function Home() {
               Earn when you work. <span className="text-brand">Pay when you buy.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg text-muted">
-              RupeePay is a digital wallet that keeps its promise: every payment goes through exactly once, even when something breaks on the
+              RuuPay is a digital wallet that keeps its promise: every payment goes through exactly once, even when something breaks on the
               way.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">

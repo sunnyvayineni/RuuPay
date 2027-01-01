@@ -5,8 +5,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.rupeepay</groupId>
-        <artifactId>rupeepay-parent</artifactId>
+        <groupId>com.ruupay</groupId>
+        <artifactId>ruupay-parent</artifactId>
         <version>1.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
@@ -14,7 +14,7 @@
     <artifactId>wallet-service</artifactId>
     <version>1.0.0</version>
     <name>wallet-service</name>
-    <description>Wallet and Financial Ledger Service for RupeePay</description>
+    <description>Wallet and Financial Ledger Service for RuuPay</description>
 
     <dependencies>
         <dependency>

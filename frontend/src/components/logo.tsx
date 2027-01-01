@@ -14,7 +14,7 @@ export function Logo({ href = '/' }: { href?: string }) {
         />
         <circle cx="25" cy="25" r="3.2" className="fill-marigold" />
       </svg>
-      RupeePay
+      RuuPay
     </Link>
   );
 }
