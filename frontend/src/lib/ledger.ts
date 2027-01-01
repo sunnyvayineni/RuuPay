@@ -33,13 +33,12 @@ export function explain(entry: LedgerEntry, payments: Payment[] = []) {
   const credit = entry.entryType === 'CREDIT';
   if (payment) {
     return {
-      title: credit ? `From ${payment.senderUsername}` : `To ${payment.recipientUsername}`,
+      title: credit ? payment.senderName : payment.recipientName,
       note: payment.description ?? '',
-      person: credit ? payment.senderUsername : payment.recipientUsername,
     };
   }
-  if (entry.transactionRef.startsWith('INIT-')) return { title: 'Welcome money', note: 'To try RuuPay', person: null };
-  if (entry.transactionRef.startsWith('ADJ-')) return { title: 'Correction by an admin', note: '', person: null };
-  if (entry.transactionRef.startsWith('TXN-')) return { title: credit ? 'Money received' : 'Money sent', note: '', person: null };
-  return { title: credit ? 'Money added' : 'Money withdrawn', note: entry.description ?? '', person: null };
+  if (entry.transactionRef.startsWith('INIT-')) return { title: 'Welcome money', note: 'To try RuuPay' };
+  if (entry.transactionRef.startsWith('ADJ-')) return { title: 'Correction by an admin', note: '' };
+  if (entry.transactionRef.startsWith('TXN-')) return { title: credit ? 'Money received' : 'Money sent', note: '' };
+  return { title: credit ? 'Money added' : 'Money withdrawn', note: entry.description ?? '' };
 }

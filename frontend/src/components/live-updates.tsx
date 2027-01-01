@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
 import { money } from '@/lib/format';
 import { useRefreshMoney } from '@/lib/hooks';
-import type { WalletChange } from '@/lib/types';
+import type { Notice, Payment, WalletChange } from '@/lib/types';
 
 const Live = createContext(false);
 
@@ -30,10 +30,17 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
       };
       source.addEventListener('wallet', (event) => {
         const change: WalletChange = JSON.parse(event.data);
-        refresh();
-        if (change.type === 'CREDIT' && change.reference.startsWith('TXN-')) {
-          toast.success(`${money(change.amount)} received`, { description: `Your balance is now ${money(change.balance)}` });
-        }
+        refresh().then(() => {
+          if (change.type !== 'CREDIT' || !change.reference.startsWith('TXN-')) return;
+          const payment = client.getQueryData<Payment[]>(['payments'])?.find((p) => p.transactionRef === change.reference);
+          toast.success(`${money(change.amount)} received`, { description: payment ? `From ${payment.senderName}` : undefined });
+        });
+      });
+      source.addEventListener('request', (event) => {
+        const { type, name, amount }: Notice = JSON.parse(event.data);
+        client.invalidateQueries({ queryKey: ['requests'] });
+        if (type === 'REQUESTED') toast(`${name} asks for ${money(amount)}`);
+        if (type === 'DECLINED') toast(`${name} declined your request for ${money(amount)}`);
       });
       source.onerror = () => {
         setLive(false);
