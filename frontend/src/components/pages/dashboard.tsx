@@ -33,7 +33,7 @@ export function DashboardPage() {
         </div>
         <div>
           <div className="flex gap-2.5">
-            <Link href="/send" className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-lg bg-surface px-4 text-lg text-muted ring-strong hover:ring-2">
+            <Link href="/send" className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-lg bg-surface px-4 text-lg text-muted dark:bg-page ring-strong hover:ring-2">
               <Search className="size-5 shrink-0" />
               <span className="truncate">Pay a name or Pay ID</span>
             </Link>
