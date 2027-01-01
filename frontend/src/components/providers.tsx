@@ -20,7 +20,13 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   useEffect(() => {
-    const look = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const look = () => {
+      const now = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      setTheme(now);
+      // The bar of the browser follows the chosen look, not only the one of the device
+      const color = getComputedStyle(document.documentElement).getPropertyValue('--color-top');
+      document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]').forEach((meta) => (meta.content = color));
+    };
     look();
     addEventListener('ruupay-theme', look);
     // Only in the finished website, because it would hide changes while developing

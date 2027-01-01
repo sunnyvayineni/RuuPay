@@ -42,7 +42,7 @@ export function PersonPage({ id }: { id: number }) {
         </div>
       </header>
 
-      <ol className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <ol className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4">
         {!shared.length && <li className="m-auto text-center text-muted">No payments with {person.fullName} yet.</li>}
         {shared.map((payment) => {
           const sent = payment.senderId === me.id;
@@ -53,14 +53,17 @@ export function PersonPage({ id }: { id: number }) {
               <button
                 type="button"
                 onClick={() => setOpen(payment)}
-                className={cn('block w-full rounded-lg border border-line px-3.5 py-2.5 text-left transition-colors', sent ? 'bg-haldi-soft' : 'hover:bg-soft')}
+                className={cn(
+                  'block w-full rounded-lg border border-line px-3.5 py-2.5 text-left transition-[background-color,scale] active:scale-[0.98]',
+                  sent ? 'bg-haldi-soft' : 'hover:bg-soft active:bg-line'
+                )}
               >
                 <span className="block text-sm text-muted">{sent ? 'You paid' : `${person.fullName.split(' ')[0]} paid you`}</span>
                 <span className="block text-2xl font-semibold tabular-nums">{money(payment.amount)}</span>
                 {payment.note && <span className="mt-1 block">{payment.note}</span>}
                 <span className="mt-1 flex items-center gap-1 text-sm text-muted">
                   <Icon className="size-3.5" />
-                  {failed ? 'Not paid' : 'Paid'}, {when(payment.createdAt)}
+                  {failed ? 'Not paid' : 'Paid'} {when(payment.createdAt).replace('Today', 'today')}
                 </span>
               </button>
             </li>
@@ -104,11 +107,21 @@ function PayOrAsk({ person }: { person: Person }) {
         <Field
           label="Amount"
           placeholder="₹ 0"
+          name="amount"
+          autoComplete="off"
           inputMode="decimal"
           value={amountText}
           onChange={(event) => setAmountText(event.target.value.replace(/[^\d.,]/g, ''))}
         />
-        <Field label="Note" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
+        <Field
+          label="Note"
+          name="note"
+          autoComplete="off"
+          placeholder="Optional"
+          maxLength={140}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
       </div>
       <div className="flex gap-3">
         <Button look="outline" className="flex-1" disabled={!amount} busy={ask.isPending} onClick={askNow}>

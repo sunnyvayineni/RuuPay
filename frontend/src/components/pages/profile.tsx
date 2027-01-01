@@ -37,7 +37,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => logout()}
-                className="flex w-full items-center gap-2.5 px-4 py-3 text-lg text-danger hover:bg-soft sm:rounded-lg sm:px-5"
+                className="flex w-full items-center gap-2.5 px-4 py-3 text-lg text-danger hover:bg-soft active:bg-line sm:rounded-lg sm:px-5"
               >
                 <LogOut className="size-4.5" /> Sign out
               </button>
@@ -119,7 +119,7 @@ function Setting({ name, text, state, onClick }: { name: string; text: string; s
       <button
         type="button"
         onClick={onClick}
-        className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-3 px-4 py-3 text-left hover:bg-soft sm:-mx-5 sm:w-[calc(100%+2.5rem)] sm:px-5"
+        className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-3 px-4 py-3 text-left hover:bg-soft active:bg-line sm:-mx-5 sm:w-[calc(100%+2.5rem)] sm:px-5"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-lg leading-snug font-medium">{name}</span>
@@ -203,6 +203,7 @@ function SignInCode({ isOn, onDone }: { isOn: boolean; onDone: () => void }) {
           name="code"
           inputMode="numeric"
           pattern="\d{6}"
+          title="The code has 6 digits."
           maxLength={6}
           autoComplete="off"
           required

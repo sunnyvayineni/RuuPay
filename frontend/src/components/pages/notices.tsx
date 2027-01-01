@@ -4,7 +4,7 @@ import { ArrowDownLeft, HandCoins, KeyRound, MonitorSmartphone, X, type LucideIc
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Empty, PageTitle, Skeleton } from '@/components/ui/misc';
+import { Empty, PageTitle, RowsSkeleton } from '@/components/ui/misc';
 import { Section } from '@/components/ui/section';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -44,7 +44,9 @@ export function NoticesPage() {
     <div className="mx-auto max-w-xl">
       <PageTitle title="Notifications" />
       {!notices ? (
-        <Skeleton className="h-64" />
+        <Section>
+          <RowsSkeleton rows={6} />
+        </Section>
       ) : !notices.length ? (
         <Section>
           <Empty title="No notifications yet" text="You’ll see payments, requests and new sign-ins here." />
@@ -57,7 +59,7 @@ export function NoticesPage() {
               const isNew = fresh.has(notice.id);
               return (
                 <li key={notice.id}>
-                  <Link href={page} className="flex items-start gap-3 py-3">
+                  <Link href={page} className="-mx-4 flex items-start gap-3 px-4 py-3 hover:bg-soft active:bg-line sm:-mx-5 sm:px-5">
                     <span className={cn('mt-0.5 grid size-9 shrink-0 place-items-center rounded-full', isNew ? 'bg-haldi text-night' : 'bg-soft text-muted')}>
                       <Icon className="size-4.5" strokeWidth={1.9} />
                     </span>

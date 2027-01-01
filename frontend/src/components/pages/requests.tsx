@@ -6,8 +6,8 @@ import { toast } from 'sonner';
 import { PersonField } from '@/components/person-field';
 import { RequestList, useToPay } from '@/components/request-list';
 import { Button } from '@/components/ui/button';
-import { AmountField, Field } from '@/components/ui/field';
-import { Avatar, Empty, ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
+import { AmountField, Field, type Problem } from '@/components/ui/field';
+import { Avatar, Empty, ErrorNote, PageTitle, RowsSkeleton } from '@/components/ui/misc';
 import { Section, SectionTitle } from '@/components/ui/section';
 import { messageOf } from '@/lib/api';
 import { money, parseAmount } from '@/lib/format';
@@ -36,7 +36,7 @@ export function RequestsPage() {
         <Section className="lg:order-3">
           <SectionTitle title="Sent and past requests" />
           {!others ? (
-            <Skeleton className="h-40" />
+            <RowsSkeleton rows={3} />
           ) : others.length ? (
             <RequestList requests={others} />
           ) : (
@@ -56,10 +56,12 @@ function AskForMoney() {
   const [amountText, setAmountText] = useState('');
   const [withMe, setWithMe] = useState(true);
   const [note, setNote] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ at: 'person' | 'amount'; text: string } | null>(null);
   const amount = parseAmount(amountText);
   const shared = people.length > 1;
   const shares = amount && people.length ? split(amount, people.length, shared && withMe) : [];
+
+  const at = (field: 'person' | 'amount'): Problem => (problem?.at === field ? problem : null);
 
   function add(person: Person | null) {
     if (!person) return;
@@ -71,11 +73,11 @@ function AskForMoney() {
   function submit(event: FormEvent) {
     event.preventDefault();
     const missing = !people.length
-      ? 'Choose who to request from.'
+      ? ({ at: 'person', text: 'Choose who to request from.' } as const)
       : !amount
-        ? 'Enter a valid amount, like 250 or 99.50.'
+        ? ({ at: 'amount', text: 'Enter a valid amount, like 250 or 99.50.' } as const)
         : shares.some((share) => share <= 0)
-          ? 'This amount is too small to split.'
+          ? ({ at: 'amount', text: 'This amount is too small to split.' } as const)
           : null;
     setProblem(missing);
     if (missing) return;
@@ -95,7 +97,7 @@ function AskForMoney() {
   return (
     <form onSubmit={submit} className="grid gap-5">
       <div>
-        <PersonField label="From" person={null} onPerson={add} text={text} onText={setText} />
+        <PersonField label="From" person={null} onPerson={add} text={text} onText={setText} problem={at('person')} />
         {people.length > 0 && (
           <ul className="mt-2 divide-y divide-line" aria-label="People you ask">
             {people.map((person, index) => (
@@ -107,7 +109,7 @@ function AskForMoney() {
                   type="button"
                   aria-label={`Remove ${person.fullName}`}
                   onClick={() => setPeople(people.filter(({ id }) => id !== person.id))}
-                  className="grid size-10 place-items-center rounded-lg hover:bg-ink/8"
+                  className="grid size-11 place-items-center rounded-lg hover:bg-ink/8 active:bg-ink/15"
                 >
                   <X className="size-5" />
                 </button>
@@ -119,15 +121,30 @@ function AskForMoney() {
           {people.length === 1 ? 'Add more people to split it.' : shared ? '' : 'Add one person, or more to split a bill.'}
         </p>
       </div>
-      <AmountField value={amountText} onValue={setAmountText} />
+      <AmountField
+        value={amountText}
+        onValue={(next) => {
+          setAmountText(next);
+          setProblem(null);
+        }}
+        problem={at('amount')}
+      />
       {shared && (
-        <label className="flex cursor-pointer items-center gap-2.5 text-lg">
+        <label className="flex h-11 cursor-pointer items-center gap-2.5 text-lg">
           <input type="checkbox" checked={withMe} onChange={(event) => setWithMe(event.target.checked)} className="size-5 accent-brand" />
           Include my share
         </label>
       )}
-      <Field label="Note" placeholder="What’s it for? (optional)" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
-      {(problem || ask.isError) && <ErrorNote>{problem ?? messageOf(ask.error)}</ErrorNote>}
+      <Field
+        label="Note"
+        name="note"
+        autoComplete="off"
+        placeholder="What’s it for? (optional)"
+        maxLength={140}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+      />
+      {ask.isError && <ErrorNote>{messageOf(ask.error)}</ErrorNote>}
       <Button type="submit" size="lg" busy={ask.isPending}>
         {shared ? `Request from ${people.length} people` : 'Send request'}
       </Button>

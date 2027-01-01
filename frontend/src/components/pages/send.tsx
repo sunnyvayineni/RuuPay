@@ -2,11 +2,11 @@
 
 import { ScanLine, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { payTo, usePay } from '@/components/pay-dialog';
 import { ChosenPerson, PersonButton, useSettled } from '@/components/person-field';
 import { Button } from '@/components/ui/button';
-import { AmountField, Field, inputClass } from '@/components/ui/field';
+import { AmountField, Field, inputClass, type Problem } from '@/components/ui/field';
 import { Avatar, ErrorNote, PageTitle } from '@/components/ui/misc';
 import { Section } from '@/components/ui/section';
 import { cn } from '@/lib/cn';
@@ -23,23 +23,23 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
   const [person, setPerson] = useState<Person | null>(null);
   const [amountText, setAmountText] = useState(amountFromLink);
   const [note, setNote] = useState(noteFromLink);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem>(null);
   const openPayment = usePay();
 
   useEffect(() => {
     if (linked) setPerson(linked);
-    if (linked === null) setProblem('This Pay ID doesn’t exist. Ask for a new code.');
+    if (linked === null) setProblem({ text: 'This Pay ID doesn’t exist. Ask for a new code.' });
   }, [linked]);
 
   function review(event: FormEvent) {
     event.preventDefault();
     const amount = parseAmount(amountText);
     if (!person) return;
-    if (person.id === me?.id) return setProblem('You can’t pay yourself. Choose someone else.');
-    if (!amount) return setProblem('Enter a valid amount, like 250 or 99.50.');
-    if (wallet && amount > wallet.balance) return setProblem(`Your balance is ${money(wallet.balance)}. Try a smaller amount or add money.`);
+    if (person.id === me?.id) return setProblem({ text: 'You can’t pay yourself. Choose someone else.' });
+    if (!amount) return setProblem({ text: 'Enter a valid amount, like 250 or 99.50.' });
+    if (wallet && amount > wallet.balance) return setProblem({ text: `Your balance is ${money(wallet.balance)}. Try a smaller amount or add money.` });
     if (wallet && amount > leftToday(wallet))
-      return setProblem(`You can pay up to ${money(leftToday(wallet))} more today. The daily limit is ${money(wallet.dailyLimit)}.`);
+      return setProblem({ text: `You can pay up to ${money(leftToday(wallet))} more today. The daily limit is ${money(wallet.dailyLimit)}.` });
     setProblem(null);
     openPayment(payTo(person, amount, note.trim()), (paid) => {
       if (!paid) return;
@@ -61,14 +61,29 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
         {!person ? (
           <>
             <FindPerson onPerson={choose} />
-            {problem && <ErrorNote>{problem}</ErrorNote>}
+            {problem && <ErrorNote>{problem.text}</ErrorNote>}
           </>
         ) : (
           <form onSubmit={review} className="grid gap-5">
             <ChosenPerson person={person} onChange={() => choose(null)} />
-            <AmountField value={amountText} onValue={setAmountText} autoFocus={!amountText} />
-            <Field label="Note" placeholder="What’s it for? (optional)" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
-            {problem && <ErrorNote>{problem}</ErrorNote>}
+            <AmountField
+              value={amountText}
+              onValue={(next) => {
+                setAmountText(next);
+                setProblem(null);
+              }}
+              autoFocus={!amountText}
+              problem={problem}
+            />
+            <Field
+              label="Note"
+              name="note"
+              autoComplete="off"
+              placeholder="What’s it for? (optional)"
+              maxLength={140}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
             <Button type="submit" size="lg">
               Continue
             </Button>
@@ -88,6 +103,12 @@ function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
   const { data: found, isFetching } = usePeople(query);
   const searching = text.trim().length >= 3;
 
+  // On a phone the keyboard would cover the people below
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (matchMedia('(pointer: fine)').matches) input.current?.focus();
+  }, []);
+
   return (
     <>
       <label htmlFor={id} className="mb-1 block text-muted">
@@ -97,13 +118,16 @@ function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-3.5 left-3.5 size-5 text-muted" />
           <input
+            ref={input}
             id={id}
+            name="person"
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="Name or Pay ID"
             autoComplete="off"
             autoCapitalize="none"
-            autoFocus
+            spellCheck={false}
+            enterKeyHint="search"
             className={cn(inputClass, 'pl-11')}
           />
         </div>

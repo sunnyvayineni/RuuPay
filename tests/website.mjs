@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { brokenRules } from './rules.mjs';
 
 const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
 const SITE = 'http://localhost:9200';
@@ -18,7 +19,7 @@ startServer();
 const website = spawn(process.execPath, [path('frontend/node_modules/next/dist/bin/next'), 'start', '-p', '9200'], {
   cwd: path('frontend'),
   env: { ...process.env, BACKEND_URL: 'http://127.0.0.1:9280' },
-  stdio: 'ignore' // it complains loudly about the crash below,
+  stdio: 'ignore', // it complains loudly about the crash below,
 });
 for (let i = 0; (await fetch(`${SITE}/api/status`).catch(() => null))?.status !== 200; i++) {
   assert.ok(i < 100, 'The app did not start');
@@ -135,6 +136,8 @@ try {
   await dev.getByText('Chitra Nair requested ₹33.33').waitFor();
   await esha.getByText('Chitra Nair requested ₹33.33').waitFor();
   await esha.getByRole('button', { name: 'Decline' }).click();
+  await esha.getByText('Decline this request?').waitFor();
+  await esha.getByRole('button', { name: 'Decline' }).click();
   await chitra.getByText('Esha Iyer declined your request for ₹33.33').waitFor();
   await dev.goto(`${SITE}/dashboard`);
   await dev.getByText('Requests for you').waitFor();
@@ -161,6 +164,34 @@ try {
   await dev.getByRole('button', { name: 'Add money' }).click();
   await shows(dev, '₹24,526.92');
   console.log('ok  the browser confirms the ledger, the limit is shown, and money can be added');
+
+  const pages = [
+    '',
+    'login',
+    'register',
+    'recover',
+    'dashboard',
+    'send',
+    'scan',
+    'scan?show=code',
+    'requests',
+    'bills',
+    'wallet',
+    'ledger',
+    'profile',
+    'notices',
+  ];
+  for (const colorScheme of ['light', 'dark']) {
+    const look = await chitra.context().newPage();
+    await look.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const name of pages) {
+      await look.goto(`${SITE}/${name}`);
+      await look.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => {}); // the live connection stays open
+      assert.deepEqual(await look.evaluate(brokenRules), [], `/${name} in the ${colorScheme}`);
+    }
+    await look.close();
+  }
+  console.log('ok  on a phone, every page is easy to read and to tap, in light and dark');
 
   await dev.goto(`${SITE}/profile`);
   await dev.getByRole('button', { name: /^Recovery code/ }).click();

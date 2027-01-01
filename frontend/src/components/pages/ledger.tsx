@@ -6,13 +6,14 @@ import { otherSide, Row } from '@/components/activity';
 import { Receipt } from '@/components/receipt';
 import { Button } from '@/components/ui/button';
 import { inputClass } from '@/components/ui/field';
-import { Empty, PageTitle, Skeleton } from '@/components/ui/misc';
+import { Empty, PageTitle, RowsSkeleton, Skeleton } from '@/components/ui/misc';
 import { Section } from '@/components/ui/section';
 import { Choice } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
 import { dayName, money, shortTime } from '@/lib/format';
 import { useLedger, usePayments, useProfile } from '@/lib/hooks';
 import { explain, findBrokenEntry } from '@/lib/ledger';
+import { useParam } from '@/lib/use-param';
 import type { LedgerEntry, Payment } from '@/lib/types';
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
@@ -24,7 +25,8 @@ function total(entries: LedgerEntry[], type: LedgerEntry['kind']) {
     .reduce((sum, entry) => sum + entry.amount, 0);
 }
 
-type Filter = 'ALL' | 'CREDIT' | 'DEBIT';
+const FILTERS = { all: 'All', in: 'In', out: 'Out' } as const;
+const KINDS = { in: 'CREDIT', out: 'DEBIT' } as const;
 
 function download(entries: LedgerEntry[], payments: Payment[]) {
   const cell = (value: string | number) => {
@@ -48,14 +50,14 @@ export function LedgerPage() {
   const { data: me } = useProfile();
   const { data: entries } = useLedger();
   const { data: payments = [] } = usePayments();
-  const [filter, setFilter] = useState<Filter>('ALL');
+  const [filter, setFilter] = useParam('show', ['all', 'in', 'out'] as const);
   const [search, setSearch] = useState('');
   const [fingerprints, setFingerprints] = useState(false);
   const [open, setOpen] = useState<Payment | null>(null);
 
   const wanted = search.trim().toLowerCase();
   const shown = entries
-    ?.filter((entry) => filter === 'ALL' || entry.kind === filter)
+    ?.filter((entry) => filter === 'all' || entry.kind === KINDS[filter])
     .map((entry) => ({ entry, ...explain(entry, payments) }))
     .filter(({ entry, title, note }) => `${title} ${note} ${entry.reference}`.toLowerCase().includes(wanted));
 
@@ -104,15 +106,19 @@ export function LedgerPage() {
         </div>
 
         <div className="grid gap-4 print:hidden">
-          <Choice label="Show" value={filter} onValue={setFilter} options={{ ALL: 'All', CREDIT: 'In', DEBIT: 'Out' }} />
+          <Choice label="Show" value={filter} onValue={setFilter} options={FILTERS} />
           <label className="relative block">
             <span className="sr-only">Search your history</span>
             <Search className="pointer-events-none absolute top-3 left-3.5 size-5 text-muted" />
             <input
+              type="search"
+              name="search"
+              autoComplete="off"
+              enterKeyHint="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by name or note"
-              className={cn(inputClass, 'h-11 pl-11')}
+              className={cn(inputClass, 'h-11 pr-3 pl-11')}
             />
           </label>
         </div>
@@ -123,14 +129,16 @@ export function LedgerPage() {
       </Section>
 
       {!shown || !me ? (
-        <Skeleton className="h-64" />
+        <Section>
+          <RowsSkeleton rows={8} />
+        </Section>
       ) : !shown.length ? (
         <Section>
           <Empty title="Nothing here" text={entries?.length ? 'No payments match your search.' : 'Your payments will show up here.'} />
         </Section>
       ) : (
         [...days].map(([day, items]) => (
-          <Section key={day} className="pb-2 sm:pb-2 lg:mb-4">
+          <Section key={day} className="pb-2 [contain-intrinsic-size:auto_20rem] [content-visibility:auto] sm:pb-2 lg:mb-4">
             <h2 className="mb-1 text-sm text-muted">{day}</h2>
             <ul>
               {items.map(({ entry, title, note }) => {
@@ -184,7 +192,12 @@ function Check({ entries, userId, shown, onShown }: { entries?: LedgerEntry[]; u
               ? '1 entry verified. '
               : `All ${entries.length} entries verified. `}
         </span>
-        <button type="button" aria-pressed={shown} onClick={() => onShown(!shown)} className="text-brand underline-offset-4 hover:underline">
+        <button
+          type="button"
+          aria-pressed={shown}
+          onClick={() => onShown(!shown)}
+          className="-my-3 px-1 py-3 text-brand underline-offset-4 hover:underline active:opacity-60"
+        >
           {shown ? 'Hide details' : 'Show details'}
         </button>
       </p>

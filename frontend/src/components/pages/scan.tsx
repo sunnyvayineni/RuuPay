@@ -13,12 +13,12 @@ import { Choice } from '@/components/ui/tabs';
 import { money, parseAmount } from '@/lib/format';
 import { useProfile } from '@/lib/hooks';
 import { paymentLink, readCode, sendPage } from '@/lib/qr';
+import { buzz } from '@/lib/feel';
 import { share } from '@/lib/share';
+import { useParam } from '@/lib/use-param';
 
-type View = 'scan' | 'code';
-
-export function ScanPage({ start }: { start: View }) {
-  const [view, setView] = useState<View>(start);
+export function ScanPage() {
+  const [view, setView] = useParam('show', ['scan', 'code'] as const);
   return (
     <div className="mx-auto max-w-md">
       <PageTitle title="Scan and pay" />
@@ -58,7 +58,10 @@ function Scanner() {
       const code = readCode(text);
       if (code === 'real-upi') setProblem('This is a real UPI code. RuuPay only works with play money.');
       else if (!code) setProblem('This isn’t a RuuPay code.');
-      else router.push(sendPage(code));
+      else {
+        buzz(40);
+        router.push(sendPage(code));
+      }
       return !!code && code !== 'real-upi';
     },
     [router]
@@ -151,7 +154,7 @@ function MyCode() {
         <button
           type="button"
           onClick={copy}
-          className="mt-0.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-lg text-muted hover:bg-soft hover:text-ink"
+          className="mt-0.5 inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-lg text-muted hover:bg-soft hover:text-ink active:bg-line"
         >
           {payId} <Copy className="size-4" />
         </button>
@@ -169,6 +172,8 @@ function MyCode() {
       </section>
       <Field
         label="Set an amount"
+        name="amount"
+        autoComplete="off"
         placeholder="Optional"
         inputMode="decimal"
         value={amountText}
