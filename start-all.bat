@@ -1,6 +1,6 @@
 @echo off
 echo =======================================================
-echo Starting PayVault Financial Ecosystem on Windows
+echo Starting RupeePay Ecosystem on Windows
 echo =======================================================
 
 cd /d "%~dp0"

@@ -51,7 +51,7 @@ export default function RegisterPage() {
           Create an Account
         </h1>
         <p style={{ fontSize: '0.875rem', color: '#64748b', margin: 0 }}>
-          Open your PayVault digital wallet with automatic ledger provisioning
+          Open your RupeePay digital wallet with automatic ledger provisioning
         </p>
       </div>
 
@@ -103,7 +103,7 @@ export default function RegisterPage() {
               name="email"
               value={formData.email}
               onChange={handleChange}
-              placeholder="alice@payvault.com"
+              placeholder="alice@example.com"
               required
               className="pv-input"
             />
