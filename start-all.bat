@@ -45,8 +45,8 @@ start "API-Gateway" cmd /c "java -jar api-gateway\target\api-gateway-1.0.0.jar"
 timeout /t 3 /nobreak >nul
 
 REM 8. Start Frontend (Port 9000)
-echo Starting React Frontend (Port 9000)...
-start "React-Frontend" cmd /c "cd frontend && npm install && npm run dev -- --strictPort"
+echo Starting the website (Port 9000). The first start takes a minute...
+start "RupeePay-Website" cmd /c "cd frontend && npm ci && npm run build && npm start"
 
 echo =======================================================
 echo All services launched!

@@ -139,7 +139,7 @@ class WalletApiTest {
         MockHttpServletResponse strangersPage = openPage(newUser());
 
         wallets.transferInternal(new TransferInternalRequest(alice, bob, new BigDecimal("75.00"), "TXN-E" + alice, "Lunch"));
-        for (int i = 0; i < 100 && !bobsPage.getContentAsString().contains("event:wallet"); i++) {
+        for (int i = 0; i < 100 && !bobsPage.getContentAsString().contains("Lunch"); i++) {
             Thread.sleep(50);
         }
         String received = bobsPage.getContentAsString();
