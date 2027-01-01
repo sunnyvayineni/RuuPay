@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Download, Printer, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Row } from '@/components/activity';
 import { Receipt } from '@/components/receipt';
@@ -16,10 +16,10 @@ import type { LedgerEntry, Payment } from '@/lib/types';
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
-function total(entries: LedgerEntry[], type: LedgerEntry['entryType']) {
+function total(entries: LedgerEntry[], type: LedgerEntry['kind']) {
   const since = Date.now() - THIRTY_DAYS;
   return entries
-    .filter((entry) => entry.entryType === type && !entry.transactionRef.startsWith('INIT-') && Date.parse(entry.timestamp) > since)
+    .filter((entry) => entry.kind === type && entry.reference !== 'WELCOME' && Date.parse(entry.createdAt) > since)
     .reduce((sum, entry) => sum + entry.amount, 0);
 }
 
@@ -34,7 +34,7 @@ function download(entries: LedgerEntry[], payments: Payment[]) {
   };
   const rows = entries.map((e) => {
     const { title, note } = explain(e, payments);
-    return [e.timestamp, title, note, e.entryType, e.amount, e.balanceAfter, e.transactionRef, e.checksumHash];
+    return [e.createdAt, title, note, e.kind, e.amount, e.balance, e.reference, e.hash];
   });
   const lines = [['Time', 'What', 'Note', 'Type', 'Amount', 'Balance', 'Reference', 'Fingerprint'], ...rows].map((row) => row.map(cell).join(','));
   const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
@@ -54,30 +54,51 @@ export function LedgerPage() {
 
   const wanted = search.trim().toLowerCase();
   const shown = entries
-    ?.filter((entry) => filter === 'ALL' || entry.entryType === filter)
+    ?.filter((entry) => filter === 'ALL' || entry.kind === filter)
     .map((entry) => ({ entry, ...explain(entry, payments) }))
-    .filter(({ entry, title, note }) => `${title} ${note} ${entry.transactionRef}`.toLowerCase().includes(wanted));
+    .filter(({ entry, title, note }) => `${title} ${note} ${entry.reference}`.toLowerCase().includes(wanted));
 
-  const days = Map.groupBy(shown ?? [], ({ entry }) => dayName(entry.timestamp));
+  const days = Map.groupBy(shown ?? [], ({ entry }) => dayName(entry.createdAt));
 
   return (
     <div className="mx-auto max-w-3xl">
+      {me && (
+        <p className="mb-4 hidden print:block">
+          RuuPay statement of {me.fullName}, {me.payId}@ruupay. Demo with play money, not a bank document.
+        </p>
+      )}
       <PageTitle title="History">
-        <Button look="outline" disabled={!shown?.length} onClick={() => download(shown!.map(({ entry }) => entry), payments)}>
-          <Download /> Download
-        </Button>
+        <div className="flex gap-2 print:hidden">
+          <Button look="outline" disabled={!shown?.length} onClick={() => window.print()} className="max-sm:hidden">
+            <Printer /> Print
+          </Button>
+          <Button
+            look="outline"
+            disabled={!shown?.length}
+            onClick={() =>
+              download(
+                shown!.map(({ entry }) => entry),
+                payments
+              )
+            }
+          >
+            <Download /> Download
+          </Button>
+        </div>
       </PageTitle>
 
       <dl className="mb-6 grid grid-cols-2 gap-6 sm:flex sm:gap-16">
         {(['CREDIT', 'DEBIT'] as const).map((type) => (
           <div key={type}>
             <dt className="text-muted">{type === 'CREDIT' ? 'In' : 'Out'}, last 30 days</dt>
-            <dd className={cn('wide text-2xl font-bold tabular-nums sm:text-3xl', type === 'CREDIT' && 'text-good')}>{entries ? money(total(entries, type)) : <Skeleton className="h-9 w-32" />}</dd>
+            <dd className={cn('wide text-2xl font-bold tabular-nums sm:text-3xl', type === 'CREDIT' && 'text-good')}>
+              {entries ? money(total(entries, type)) : <Skeleton className="h-9 w-32" />}
+            </dd>
           </div>
         ))}
       </dl>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 print:hidden">
         <Choice label="Show" value={filter} onValue={setFilter} options={{ ALL: 'All', CREDIT: 'In', DEBIT: 'Out' }} />
         <label className="relative min-w-48 flex-1">
           <span className="sr-only">Search your history</span>
@@ -87,7 +108,7 @@ export function LedgerPage() {
       </div>
 
       <div className="mt-4">
-        <Check entries={entries} shown={fingerprints} onShown={setFingerprints} />
+        <Check entries={entries} userId={me?.id} shown={fingerprints} onShown={setFingerprints} />
       </div>
 
       {!shown || !me ? (
@@ -102,17 +123,17 @@ export function LedgerPage() {
             <h2 className="mb-1 border-b border-line pb-2 text-xl font-bold">{day}</h2>
             <ul>
               {items.map(({ entry, title, note }) => {
-                const payment = payments.find((p) => p.transactionRef === entry.transactionRef);
+                const payment = payments.find((p) => p.reference === entry.reference);
                 return (
                   <Row
-                    key={entry.entryId}
+                    key={entry.no}
                     title={title}
                     note={note}
-                    time={shortTime(entry.timestamp)}
+                    time={shortTime(entry.createdAt)}
                     amount={entry.amount}
-                    credit={entry.entryType === 'CREDIT'}
+                    credit={entry.kind === 'CREDIT'}
                     person={!!payment}
-                    detail={fingerprints ? entry.checksumHash : undefined}
+                    detail={fingerprints ? entry.hash : undefined}
                     onClick={payment && (() => setOpen(payment))}
                   />
                 );
@@ -127,16 +148,16 @@ export function LedgerPage() {
 }
 
 /** Recalculates the whole chain in the browser whenever it changes */
-function Check({ entries, shown, onShown }: { entries?: LedgerEntry[]; shown: boolean; onShown: (shown: boolean) => void }) {
+function Check({ entries, userId, shown, onShown }: { entries?: LedgerEntry[]; userId?: number; shown: boolean; onShown: (shown: boolean) => void }) {
   const [result, setResult] = useState<{ entries: LedgerEntry[]; broken: LedgerEntry | null } | null>(null);
   useEffect(() => {
-    if (!entries) return;
+    if (!entries || !userId) return;
     let current = true;
-    findBrokenEntry(entries).then((broken) => current && setResult({ entries, broken }));
+    findBrokenEntry(entries, userId).then((broken) => current && setResult({ entries, broken }));
     return () => {
       current = false;
     };
-  }, [entries]);
+  }, [entries, userId]);
 
   if (!entries || result?.entries !== entries) return <Skeleton className="h-20 rounded-lg" />;
   const { broken } = result;
@@ -145,10 +166,17 @@ function Check({ entries, shown, onShown }: { entries?: LedgerEntry[]; shown: bo
     <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg p-4', broken ? 'bg-danger-soft text-danger' : 'bg-good-soft text-good')}>
       <Icon className="size-7 shrink-0" />
       <div role="status" className="min-w-0 flex-1">
-        <p className="text-lg leading-snug font-semibold">{broken ? 'This history was changed' : entries.length === 1 ? 'Your entry is intact' : `All ${entries.length} entries are intact`}</p>
-        <p>{broken ? `The fingerprint of entry ${broken.entryId} does not match.` : 'Your browser checked the fingerprint of every one.'}</p>
+        <p className="text-lg leading-snug font-semibold">
+          {broken ? 'This history was changed' : entries.length === 1 ? 'Your entry is intact' : `All ${entries.length} entries are intact`}
+        </p>
+        <p>{broken ? `The fingerprint of entry ${broken.no} does not match.` : 'Your browser checked the fingerprint of every one.'}</p>
       </div>
-      <button type="button" aria-pressed={shown} onClick={() => onShown(!shown)} className="rounded-md text-left font-semibold underline underline-offset-4 max-sm:basis-full max-sm:pl-11">
+      <button
+        type="button"
+        aria-pressed={shown}
+        onClick={() => onShown(!shown)}
+        className="rounded-md text-left font-semibold underline underline-offset-4 max-sm:basis-full max-sm:pl-11"
+      >
         {shown ? 'Hide fingerprints' : 'Show fingerprints'}
       </button>
     </div>

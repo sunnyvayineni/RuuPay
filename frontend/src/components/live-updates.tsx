@@ -4,9 +4,9 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
-import { money } from '@/lib/format';
 import { useRefreshMoney } from '@/lib/hooks';
-import type { Notice, Payment, WalletChange } from '@/lib/types';
+import { noticeTitle } from '@/lib/notices';
+import type { Notice } from '@/lib/types';
 
 const Live = createContext(false);
 
@@ -22,25 +22,17 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
     let wasConnected = false;
 
     function connect() {
-      source = new EventSource('/api/wallets/events');
+      source = new EventSource('/api/events');
       source.onopen = () => {
         setLive(true);
         if (wasConnected) refresh(); // something may have happened in between
         wasConnected = true;
       };
-      source.addEventListener('wallet', (event) => {
-        const change: WalletChange = JSON.parse(event.data);
-        refresh().then(() => {
-          if (change.type !== 'CREDIT' || !change.reference.startsWith('TXN-')) return;
-          const payment = client.getQueryData<Payment[]>(['payments'])?.find((p) => p.transactionRef === change.reference);
-          toast.success(`${money(change.amount)} received`, { description: payment ? `From ${payment.senderName}` : undefined });
-        });
-      });
-      source.addEventListener('request', (event) => {
-        const { type, name, amount }: Notice = JSON.parse(event.data);
-        client.invalidateQueries({ queryKey: ['requests'] });
-        if (type === 'REQUESTED') toast(`${name} asks for ${money(amount)}`);
-        if (type === 'DECLINED') toast(`${name} declined your request for ${money(amount)}`);
+      source.addEventListener('refresh', () => refresh());
+      source.addEventListener('notice', (event) => {
+        const notice: Notice = JSON.parse(event.data);
+        refresh();
+        toast(noticeTitle(notice));
       });
       source.onerror = () => {
         setLive(false);

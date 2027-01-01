@@ -8,13 +8,13 @@ import { SESSION_COOKIE } from '@/lib/session';
 
 const FEATURES = [
   { title: 'Scan and pay', text: 'Show your code or scan theirs. The name and the amount fill in by themselves.' },
-  { title: 'Ask for money', text: 'Send a request for the dinner last night. Your friend pays it with one tap.' },
+  { title: 'Split the bill', text: 'Dinner for five? Everyone gets their share as a request, and pays it with a tap and a PIN.' },
   { title: 'Recharge and bills', text: 'Mobile, electricity, water, gas, internet and TV in one place.' },
 ];
 
 const PROMISES = [
   { title: 'You tap twice', text: 'Each payment has its own key, and the same key pays only once.' },
-  { title: 'A service crashes', text: 'The payment is saved before money moves, and finished when the service is back.' },
+  { title: 'The server crashes', text: 'Both balances and the history are saved together or not at all. Try again, and it is paid once.' },
   { title: 'Someone takes your phone', text: 'Every payment needs your PIN, and the server checks it. After five wrong tries, payments pause.' },
   { title: 'Someone changes your history', text: 'Every entry carries the fingerprint of the one before it. Your browser finds the change.' },
 ];
@@ -23,7 +23,7 @@ export default async function Home() {
   const signedIn = (await cookies()).has(SESSION_COOKIE);
   return (
     <>
-      <div className="bg-haldi">
+      <div className="bg-top">
         <header className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 sm:px-8">
           <Logo />
           <nav className="flex gap-1">
@@ -70,7 +70,7 @@ export default async function Home() {
           </ul>
         </section>
 
-        <section className="bg-ink text-white">
+        <section className="bg-night text-white">
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
             <h2 className="wide max-w-xl text-3xl font-bold sm:text-5xl">What happens when things go wrong</h2>
             <dl className="mt-10 grid gap-x-16 gap-y-9 sm:grid-cols-2">
@@ -89,7 +89,7 @@ export default async function Home() {
 
       <footer className="border-t border-line">
         <p className="mx-auto max-w-6xl px-5 py-8 text-muted sm:px-8">
-          A student project built with Spring Boot, PostgreSQL and Next.js. It uses play money only and is not connected with RuPay, UPI or any bank.
+          A student project built with Rust, PostgreSQL and Next.js. It uses play money only and is not connected with RuPay, UPI or any bank.
         </p>
       </footer>
     </>

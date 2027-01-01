@@ -9,10 +9,10 @@ const button = cva(
   {
     variants: {
       look: {
-        primary: 'bg-brand text-white hover:bg-brand-dark',
+        primary: 'bg-brand text-on-brand hover:bg-brand-dark',
         outline: 'border border-ink/25 text-ink hover:border-ink hover:bg-soft',
         quiet: 'text-muted hover:bg-soft hover:text-ink',
-        haldi: 'bg-haldi text-ink hover:bg-[#f7b811]',
+        haldi: 'bg-haldi text-night hover:brightness-95',
       },
       size: { sm: 'h-10 px-4', md: 'h-11 px-5', lg: 'h-13 px-6 text-lg', icon: 'size-10' },
     },

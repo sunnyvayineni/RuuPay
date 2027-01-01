@@ -13,7 +13,7 @@ export function Choice<T extends string>({ value, onValue, options, label }: Pro
           <Radix.Trigger
             key={option}
             value={option}
-            className="h-10 rounded-md px-4 font-semibold text-muted transition-colors data-[state=active]:bg-ink data-[state=active]:text-white"
+            className="h-10 rounded-md px-4 font-semibold text-muted transition-colors data-[state=active]:bg-strong data-[state=active]:text-on-strong"
           >
             {options[option]}
           </Radix.Trigger>
