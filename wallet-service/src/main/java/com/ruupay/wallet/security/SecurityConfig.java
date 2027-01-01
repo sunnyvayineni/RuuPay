@@ -38,7 +38,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll() // the end of a request that was already checked
                         .requestMatchers("/api/ledger/count", "/error",
                                 "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/wallets/create", "/api/wallets/transfer-internal").hasRole("SERVICE")
+                        .requestMatchers("/api/wallets/create", "/api/wallets/transfer-internal", "/api/wallets/notices").hasRole("SERVICE")
                         .requestMatchers("/api/wallets/all", "/api/ledger/recent").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/wallets/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/wallets/*").hasRole("ADMIN")

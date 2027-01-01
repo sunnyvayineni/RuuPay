@@ -11,6 +11,9 @@ public class UserProfileResponse {
     private String role;
     private LocalDateTime createdAt;
     private Boolean twoFactorEnabled;
+    private Boolean paymentPinSet;
+    private String payId;
+    private String billerKind;
 
     public UserProfileResponse() {}
 
@@ -45,12 +48,25 @@ public class UserProfileResponse {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
-    /** What other users may see. */
     /** Only filled in for the owner's own profile */
     public Boolean getTwoFactorEnabled() { return twoFactorEnabled; }
     public void setTwoFactorEnabled(Boolean twoFactorEnabled) { this.twoFactorEnabled = twoFactorEnabled; }
 
+    /** Only filled in for the owner's own profile */
+    public Boolean getPaymentPinSet() { return paymentPinSet; }
+    public void setPaymentPinSet(Boolean paymentPinSet) { this.paymentPinSet = paymentPinSet; }
+
+    public String getPayId() { return payId; }
+    public void setPayId(String payId) { this.payId = payId; }
+
+    public String getBillerKind() { return billerKind; }
+    public void setBillerKind(String billerKind) { this.billerKind = billerKind; }
+
+    /** What other users may see. */
     public UserProfileResponse publicPart() {
-        return new UserProfileResponse(id, username, null, fullName, null, null, null);
+        UserProfileResponse shown = new UserProfileResponse(id, username, null, fullName, null, null, null);
+        shown.setPayId(payId);
+        shown.setBillerKind(billerKind);
+        return shown;
     }
 }

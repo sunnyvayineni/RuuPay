@@ -2,6 +2,7 @@ package com.ruupay.user.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
@@ -21,6 +22,9 @@ public class RegisterRequest {
     private String fullName;
 
     private String phone;
+
+    @Pattern(regexp = "\\d{4}", message = "The payment PIN must have 4 digits")
+    private String paymentPin;
 
     public RegisterRequest() {}
 
@@ -43,6 +47,9 @@ public class RegisterRequest {
 
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
+
+    public String getPaymentPin() { return paymentPin; }
+    public void setPaymentPin(String paymentPin) { this.paymentPin = paymentPin; }
 
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }

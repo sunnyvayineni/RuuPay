@@ -28,13 +28,7 @@ public class TransactionController {
     public ResponseEntity<?> transfer(@Valid @RequestBody TransferRequest request, @AuthenticationPrincipal Jwt caller) {
         Caller.mustOwn(caller, request.getSenderUserId());
         try {
-            TransactionResponse response = transactionService.processTransfer(request);
-            return switch (response.getStatus()) {
-                case "FAILED" -> ResponseEntity.badRequest().body(Map.of("error", response.getFailureReason(),
-                        "status", "FAILED", "transactionRef", response.getTransactionRef()));
-                case "PENDING" -> ResponseEntity.accepted().body(response);
-                default -> ResponseEntity.ok(response);
-            };
+            return answer(transactionService.processTransfer(request));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (IllegalStateException e) {
@@ -42,6 +36,15 @@ public class TransactionController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Transaction processing error: " + e.getMessage()));
         }
+    }
+
+    static ResponseEntity<?> answer(TransactionResponse response) {
+        return switch (response.getStatus()) {
+            case "FAILED" -> ResponseEntity.badRequest().body(Map.of("error", response.getFailureReason(),
+                    "status", "FAILED", "transactionRef", response.getTransactionRef()));
+            case "PENDING" -> ResponseEntity.accepted().body(response);
+            default -> ResponseEntity.ok(response);
+        };
     }
 
     @GetMapping("/user/{userId}")

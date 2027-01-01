@@ -2,6 +2,7 @@ package com.ruupay.wallet.controller;
 
 import com.ruupay.wallet.dto.*;
 import com.ruupay.wallet.live.LiveUpdates;
+import com.ruupay.wallet.live.Notice;
 import com.ruupay.wallet.model.Wallet;
 import com.ruupay.wallet.security.Caller;
 import com.ruupay.wallet.service.WalletService;
@@ -56,6 +57,13 @@ public class WalletController {
         return ResponseEntity.ok()
                 .header("Cache-Control", "no-store, no-transform") // no compression on the way, it would hold events back
                 .body(liveUpdates.connect(userId.longValue()));
+    }
+
+    /** For transaction-service: tells a user's open pages about a money request. */
+    @PostMapping("/notices")
+    public ResponseEntity<Void> sendNotice(@Valid @RequestBody Notice notice) {
+        liveUpdates.send(notice);
+        return ResponseEntity.accepted().build();
     }
 
     @GetMapping("/{walletId}")

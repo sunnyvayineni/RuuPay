@@ -26,6 +26,8 @@ public class TransferRequest {
     @Size(max = 140, message = "Description can have at most 140 characters")
     private String description;
 
+    private String pin; // the payment PIN of the sender
+
     public TransferRequest() {}
 
     public TransferRequest(Long senderUserId, String recipientIdentifier, Long recipientUserId,
@@ -37,6 +39,9 @@ public class TransferRequest {
         this.idempotencyKey = idempotencyKey;
         this.description = description;
     }
+
+    public String getPin() { return pin; }
+    public void setPin(String pin) { this.pin = pin; }
 
     public Long getSenderUserId() { return senderUserId; }
     public void setSenderUserId(Long senderUserId) { this.senderUserId = senderUserId; }

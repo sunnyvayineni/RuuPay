@@ -2,8 +2,10 @@ package com.ruupay.user.controller;
 
 import com.ruupay.user.dto.BankDetailsResponse;
 import com.ruupay.user.dto.BankLinkRequest;
+import com.ruupay.user.dto.PaymentPinRequest;
 import com.ruupay.user.dto.TwoFactorSetupRequest;
 import com.ruupay.user.dto.UserProfileResponse;
+import com.ruupay.user.security.TooManyAttemptsException;
 import com.ruupay.user.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -50,6 +52,33 @@ public class UserController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Failed to update 2FA: " + e.getMessage()));
         }
+    }
+
+    @PutMapping("/payment-pin")
+    public ResponseEntity<?> setPaymentPin(@Valid @RequestBody PaymentPinRequest request, Authentication authentication) {
+        return pinAnswer(() -> userService.setPaymentPin(callerId(authentication), request));
+    }
+
+    /** For transaction-service, before money moves. */
+    @PostMapping("/{userId}/payment-pin/check")
+    public ResponseEntity<?> checkPaymentPin(@PathVariable Long userId, @RequestBody Map<String, String> request) {
+        return pinAnswer(() -> userService.checkPaymentPin(userId, request.get("pin")));
+    }
+
+    private static ResponseEntity<?> pinAnswer(Runnable work) {
+        try {
+            work.run();
+            return ResponseEntity.ok(Map.of("ok", true));
+        } catch (TooManyAttemptsException e) {
+            return ResponseEntity.status(429).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/billers")
+    public List<UserProfileResponse> getBillers() {
+        return userService.getBillers();
     }
 
     @PostMapping("/bank/link")

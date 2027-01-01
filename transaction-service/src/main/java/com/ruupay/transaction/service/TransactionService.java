@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -80,6 +81,7 @@ public class TransactionService {
         if (sender.getId().equals(recipient.getId())) {
             throw new IllegalArgumentException("Sender and recipient cannot be the same account");
         }
+        checkPin(sender.getId(), request.getPin());
 
         // 3. Save the payment as PENDING
         Transaction tx = new Transaction();
@@ -87,12 +89,14 @@ public class TransactionService {
         tx.setIdempotencyKey(key);
         tx.setSenderUserId(sender.getId());
         tx.setSenderUsername(sender.getUsername());
+        tx.setSenderName(sender.getFullName());
         tx.setRecipientUserId(recipient.getId());
         tx.setRecipientUsername(recipient.getUsername());
+        tx.setRecipientName(recipient.getFullName());
         tx.setAmount(request.getAmount());
         tx.setCurrency("INR");
         tx.setStatus("PENDING");
-        tx.setDescription(request.getDescription() != null ? request.getDescription() : "P2P transfer");
+        tx.setDescription(request.getDescription());
         try {
             tx = transactionRepository.save(tx);
         } catch (DataIntegrityViolationException e) { // the same key arrived twice at the same moment
@@ -177,12 +181,30 @@ public class TransactionService {
         }
     }
 
-    /** Only exact matches: money must never go to a similar name. */
-    private UserProfileDto findRecipient(TransferRequest request) {
-        if (request.getRecipientUserId() != null) {
-            return findById(request.getRecipientUserId());
+    private void checkPin(Long userId, String pin) {
+        if (pin == null || pin.isBlank()) {
+            throw new IllegalArgumentException("Enter your payment PIN");
         }
-        String identifier = request.getRecipientIdentifier() == null ? "" : request.getRecipientIdentifier().trim();
+        try {
+            userClient.checkPaymentPin(userId, Map.of("pin", pin));
+        } catch (FeignException.BadRequest | FeignException.TooManyRequests e) {
+            throw new IllegalArgumentException(reasonIn(e));
+        } catch (FeignException e) {
+            log.error("user-service did not answer: {}", e.getMessage());
+            throw new IllegalStateException("The payment could not start and no money was moved. Please try again.");
+        }
+    }
+
+    private UserProfileDto findRecipient(TransferRequest request) {
+        return findPerson(request.getRecipientUserId(), request.getRecipientIdentifier());
+    }
+
+    /** Only exact matches: money must never go to a similar name. */
+    UserProfileDto findPerson(Long userId, String text) {
+        if (userId != null) {
+            return findById(userId);
+        }
+        String identifier = text == null ? "" : text.trim();
         if (identifier.isEmpty()) {
             return null;
         }
@@ -247,8 +269,10 @@ public class TransactionService {
         res.setIdempotencyKey(tx.getIdempotencyKey());
         res.setSenderUserId(tx.getSenderUserId());
         res.setSenderUsername(tx.getSenderUsername());
+        res.setSenderName(tx.getSenderName());
         res.setRecipientUserId(tx.getRecipientUserId());
         res.setRecipientUsername(tx.getRecipientUsername());
+        res.setRecipientName(tx.getRecipientName());
         res.setAmount(tx.getAmount());
         res.setCurrency(tx.getCurrency());
         res.setStatus(tx.getStatus());

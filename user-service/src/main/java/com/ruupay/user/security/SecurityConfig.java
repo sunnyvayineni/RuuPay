@@ -48,7 +48,7 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/error"
                         ).permitAll()
-                        .requestMatchers("/api/users/find").hasRole("SERVICE")
+                        .requestMatchers("/api/users/find", "/api/users/*/payment-pin/check").hasRole("SERVICE")
                         .requestMatchers("/api/users/all").hasRole("ADMIN")
                         // A token from the first login step has the role 2FA and opens nothing
                         .anyRequest().hasAnyRole("USER", "ADMIN", "SERVICE")
