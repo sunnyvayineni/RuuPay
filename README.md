@@ -6,6 +6,8 @@ A demo payment app with a Rust server and a Next.js website. People pay each oth
 
 ![The home page of RuuPay](docs/ruupay.png)
 
+**Try it: [ruupay.vercel.app](https://ruupay.vercel.app)**
+
 *Play money only. RuuPay is a student project and is not connected with RuPay, UPI or any bank.*
 
 ## Start it
