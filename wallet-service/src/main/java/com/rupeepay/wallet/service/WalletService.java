@@ -1,6 +1,7 @@
 package com.rupeepay.wallet.service;
 
 import com.rupeepay.wallet.dto.*;
+import com.rupeepay.wallet.live.WalletChange;
 import com.rupeepay.wallet.model.LedgerEntry;
 import com.rupeepay.wallet.model.Wallet;
 import com.rupeepay.wallet.repository.LedgerRepository;
@@ -8,6 +9,7 @@ import com.rupeepay.wallet.repository.TransferOutcomeRepository;
 import com.rupeepay.wallet.repository.WalletRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -33,17 +35,20 @@ public class WalletService {
     private final LedgerHashService ledgerHashService;
     private final TransferOutcomeRepository outcomes;
     private final TransactionTemplate inOneTransaction;
+    private final ApplicationEventPublisher events;
 
     public WalletService(WalletRepository walletRepository,
                          LedgerRepository ledgerRepository,
                          LedgerHashService ledgerHashService,
                          TransferOutcomeRepository outcomes,
-                         TransactionTemplate inOneTransaction) {
+                         TransactionTemplate inOneTransaction,
+                         ApplicationEventPublisher events) {
         this.walletRepository = walletRepository;
         this.ledgerRepository = ledgerRepository;
         this.ledgerHashService = ledgerHashService;
         this.outcomes = outcomes;
         this.inOneTransaction = inOneTransaction;
+        this.events = events;
     }
 
     @Transactional
@@ -74,7 +79,7 @@ public class WalletService {
                                 "Initial welcome funding deposit",
                                 checksum
                         );
-                        ledgerRepository.save(entry);
+                        record(wallet, entry);
                     }
 
                     log.info("Wallet created for user {} with account {}", request.getUserId(), accountNumber);
@@ -145,7 +150,7 @@ public class WalletService {
                 request.getDescription() != null ? request.getDescription() : "Standard balance deposit",
                 checksum
         );
-        ledgerRepository.save(entry);
+        record(wallet, entry);
 
         log.info("Deposited {} into wallet {}. New balance: {}", request.getAmount(), wallet.getAccountNumber(), after);
         return wallet;
@@ -188,7 +193,7 @@ public class WalletService {
                 request.getDescription() != null ? request.getDescription() : "Standard balance withdrawal",
                 checksum
         );
-        ledgerRepository.save(entry);
+        record(wallet, entry);
 
         log.info("Withdrew {} from wallet {}. New balance: {}", request.getAmount(), wallet.getAccountNumber(), after);
         return wallet;
@@ -231,7 +236,7 @@ public class WalletService {
                 "Real-time Bank Load (" + mode + " via " + bank + " | UTR: " + utr + ")",
                 checksum
         );
-        ledgerRepository.save(entry);
+        record(wallet, entry);
 
         log.info("Bank load of ₹{} via {} (UTR: {}) completed for user {}. New balance: {}", req.getAmount(), mode, utr, req.getUserId(), after);
 
@@ -282,7 +287,7 @@ public class WalletService {
                 "Instant Bank Payout (" + mode + " to " + bank + " | UTR: " + utr + ")",
                 checksum
         );
-        ledgerRepository.save(entry);
+        record(wallet, entry);
 
         log.info("Bank payout of ₹{} via {} (UTR: {}) completed for user {}. New balance: {}", req.getAmount(), mode, utr, req.getUserId(), after);
 
@@ -366,7 +371,7 @@ public class WalletService {
                 "P2P Transfer to Account " + recipientWallet.getAccountNumber() + ": " + (request.getDescription() != null ? request.getDescription() : "Payment"),
                 debitChecksum
         );
-        ledgerRepository.save(debitLedger);
+        record(senderWallet, debitLedger);
 
         // 2. Credit Recipient
         BigDecimal recipientBefore = recipientWallet.getBalance();
@@ -391,7 +396,7 @@ public class WalletService {
                 "P2P Transfer from Account " + senderWallet.getAccountNumber() + ": " + (request.getDescription() != null ? request.getDescription() : "Payment"),
                 creditChecksum
         );
-        ledgerRepository.save(creditLedger);
+        record(recipientWallet, creditLedger);
 
         log.info("P2P transfer {} completed: ₹{} debited from {} (new bal: {}), credited to {} (new bal: {})",
                 request.getTransactionRef(), request.getAmount(), senderWallet.getAccountNumber(),
@@ -409,6 +414,13 @@ public class WalletService {
                 LocalDateTime.now(),
                 "Transfer executed successfully"
         );
+    }
+
+    /** Saves the entry, and tells the owner's open pages once it is committed. */
+    private void record(Wallet wallet, LedgerEntry entry) {
+        ledgerRepository.save(entry);
+        events.publishEvent(new WalletChange(wallet.getUserId(), entry.getEntryType(), entry.getAmount(),
+                entry.getBalanceAfter(), entry.getTransactionRef(), entry.getDescription()));
     }
 
     private TransferRefusedException refuse(TransferInternalRequest request, String reason) {
@@ -472,7 +484,7 @@ public class WalletService {
                     "Manual Admin Balance Adjustment to ₹" + after,
                     checksum
             );
-            ledgerRepository.save(entry);
+            record(wallet, entry);
         }
 
         if (req.getCurrency() != null && !req.getCurrency().isBlank()) {

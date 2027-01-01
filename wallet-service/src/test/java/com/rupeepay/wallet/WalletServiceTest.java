@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -35,6 +36,9 @@ class WalletServiceTest {
 
     @Mock
     private TransferOutcomeRepository outcomes;
+
+    @Mock
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private WalletService walletService;
