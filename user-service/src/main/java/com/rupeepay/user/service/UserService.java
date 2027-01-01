@@ -189,8 +189,9 @@ public class UserService {
     public UserProfileResponse getProfile(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
-
-        return new UserProfileResponse(user.getId(), user.getUsername(), user.getEmail(), user.getFullName(), user.getPhone(), user.getRole(), user.getCreatedAt());
+        UserProfileResponse profile = toProfile(user);
+        profile.setTwoFactorEnabled(user.isTwoFactorEnabled());
+        return profile;
     }
 
     public UserProfileResponse getUserById(Long userId) {
