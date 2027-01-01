@@ -45,7 +45,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"rahul2\",\n  \"email\": \"rahul2@example.com\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Rahul Two\"\n}"
+          "raw": "{\n  \"username\": \"rahul2\",\n  \"email\": \"rahul2@example.com\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Rahul Two\",\n  \"paymentPin\": \"4821\"\n}"
         }
       }
     },
@@ -65,7 +65,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"rahul1\",\n  \"email\": \"rahul1@example.com\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Rahul One\"\n}"
+          "raw": "{\n  \"username\": \"rahul1\",\n  \"email\": \"rahul1@example.com\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Rahul One\",\n  \"paymentPin\": \"4821\"\n}"
         }
       }
     },
@@ -150,7 +150,7 @@
         "url": "{{gateway}}/api/transactions/transfer",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"senderUserId\": {{userId}},\n  \"recipientIdentifier\": \"rahul2@example.com\",\n  \"amount\": 300.00,\n  \"idempotencyKey\": \"POSTMAN-RUN-001\",\n  \"description\": \"First payment\"\n}"
+          "raw": "{\n  \"senderUserId\": {{userId}},\n  \"recipientIdentifier\": \"rahul2@example.com\",\n  \"amount\": 300.00,\n  \"idempotencyKey\": \"POSTMAN-RUN-001\",\n  \"description\": \"First payment\",\n  \"pin\": \"4821\"\n}"
         }
       }
     },
@@ -167,7 +167,7 @@
         "url": "{{gateway}}/api/transactions/transfer",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"senderUserId\": {{userId}},\n  \"recipientIdentifier\": \"rahul2@example.com\",\n  \"amount\": 300.00,\n  \"idempotencyKey\": \"POSTMAN-RUN-001\",\n  \"description\": \"First payment\"\n}"
+          "raw": "{\n  \"senderUserId\": {{userId}},\n  \"recipientIdentifier\": \"rahul2@example.com\",\n  \"amount\": 300.00,\n  \"idempotencyKey\": \"POSTMAN-RUN-001\",\n  \"description\": \"First payment\",\n  \"pin\": \"4821\"\n}"
         }
       }
     },
@@ -184,7 +184,7 @@
         "url": "{{gateway}}/api/transactions/transfer",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"senderUserId\": {{userId}},\n  \"recipientIdentifier\": \"rahul2@example.com\",\n  \"amount\": 750.00,\n  \"idempotencyKey\": \"POSTMAN-RUN-001\",\n  \"description\": \"Changed amount\"\n}"
+          "raw": "{\n  \"senderUserId\": {{userId}},\n  \"recipientIdentifier\": \"rahul2@example.com\",\n  \"amount\": 750.00,\n  \"idempotencyKey\": \"POSTMAN-RUN-001\",\n  \"description\": \"Changed amount\",\n  \"pin\": \"4821\"\n}"
         }
       }
     },
@@ -194,6 +194,39 @@
         "method": "GET",
         "header": [],
         "url": "{{gateway}}/api/transactions/user/{{userId}}"
+      }
+    },
+    {
+      "name": "Ask for money",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gateway}}/api/transactions/requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payerIdentifier\": \"rahul2@ruupay\",\n  \"amount\": 120.00,\n  \"note\": \"Tea\"\n}"
+        }
+      }
+    },
+    {
+      "name": "My money requests",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gateway}}/api/transactions/requests"
+      }
+    },
+    {
+      "name": "Companies for recharge and bills",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gateway}}/api/users/billers"
       }
     }
   ]
