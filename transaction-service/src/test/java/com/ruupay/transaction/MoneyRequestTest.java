@@ -122,7 +122,7 @@ class MoneyRequestTest {
 
         org.mockito.Mockito.reset(userClient, walletClient);
         twoPeople();
-        when(walletClient.transferInternal(any())).thenThrow(refusal("Insufficient funds"));
+        doThrow(refusal("Insufficient funds")).when(walletClient).transferInternal(any());
         assertEquals("FAILED", requests.pay(request.getId(), BILAL, "4821").getStatus());
         assertEquals("OPEN", statusOf(request));
 
@@ -135,8 +135,8 @@ class MoneyRequestTest {
     @Test
     void aPaymentDuringACrashClosesTheRequestLater() {
         MoneyRequest request = ashaAsksBilal();
-        when(walletClient.transferInternal(any())).thenThrow(
-                new RetryableException(-1, "down", Request.HttpMethod.POST, (Long) null, call()));
+        doThrow(new RetryableException(-1, "down", Request.HttpMethod.POST, (Long) null, call()))
+                .when(walletClient).transferInternal(any());
         assertEquals("PENDING", requests.pay(request.getId(), BILAL, "4821").getStatus());
         assertEquals("PAYING", statusOf(request));
         assertThrows(IllegalArgumentException.class, () -> requests.cancel(request.getId(), ASHA));

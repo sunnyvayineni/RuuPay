@@ -4,11 +4,17 @@ export type Profile = {
   email: string;
   fullName: string;
   phone: string | null;
+  payId: string;
+  paymentPinSet: boolean | null;
   twoFactorEnabled: boolean | null;
   createdAt: string;
 };
 
-export type Person = Pick<Profile, 'id' | 'username' | 'fullName'>;
+export type Person = Pick<Profile, 'id' | 'username' | 'fullName' | 'payId'>;
+
+export type BillerKind = 'MOBILE' | 'ELECTRICITY' | 'WATER' | 'GAS' | 'INTERNET' | 'TV';
+
+export type Biller = Person & { billerKind: BillerKind };
 
 export type Wallet = {
   id: number;
@@ -36,9 +42,9 @@ export type Payment = {
   id: number;
   transactionRef: string;
   senderUserId: number;
-  senderUsername: string;
+  senderName: string;
   recipientUserId: number;
-  recipientUsername: string;
+  recipientName: string;
   amount: number;
   status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'REVERSED';
   description: string | null;
@@ -53,5 +59,19 @@ export type WalletChange = {
   reference: string;
   description: string | null;
 };
+
+export type MoneyRequest = {
+  id: number;
+  requesterId: number;
+  requesterName: string;
+  payerId: number;
+  payerName: string;
+  amount: number;
+  note: string | null;
+  status: 'OPEN' | 'PAYING' | 'PAID' | 'DECLINED' | 'CANCELLED';
+  createdAt: string;
+};
+
+export type Notice = { type: 'REQUESTED' | 'DECLINED' | 'CANCELLED'; name: string; amount: number };
 
 export type LoginAnswer = { twoFactorRequired: boolean; challengeToken: string | null };

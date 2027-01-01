@@ -255,6 +255,9 @@ public class UserService {
     }
 
     public List<UserProfileResponse> searchUsers(String query) {
+        if (query.trim().toLowerCase().endsWith("@ruupay")) { // a whole Pay ID, for example from a QR code
+            return findExact(query).stream().map(UserProfileResponse::publicPart).collect(Collectors.toList());
+        }
         if (query.trim().length() < 3) {
             return List.of();
         }
