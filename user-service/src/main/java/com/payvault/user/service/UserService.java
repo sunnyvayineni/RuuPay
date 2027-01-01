@@ -5,6 +5,7 @@ import com.payvault.user.dto.*;
 import com.payvault.user.model.User;
 import com.payvault.user.repository.UserRepository;
 import com.payvault.user.security.JwtUtil;
+import com.payvault.user.security.LoginAttemptLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -24,22 +24,24 @@ public class UserService {
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private static final long PIN_STEP_MS = 5 * 60 * 1000;
-    private static final int MAX_PIN_ATTEMPTS = 5;
     private static final Set<String> ROLES = Set.of("ROLE_USER", "ROLE_ADMIN");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final WalletClient walletClient;
+    private final LoginAttemptLimiter attemptLimiter;
 
     public UserService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
                        JwtUtil jwtUtil,
-                       WalletClient walletClient) {
+                       WalletClient walletClient,
+                       LoginAttemptLimiter attemptLimiter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.walletClient = walletClient;
+        this.attemptLimiter = attemptLimiter;
     }
 
     @Transactional
@@ -82,13 +84,18 @@ public class UserService {
 
     public AuthResponse login(AuthRequest req) {
         String identifier = req.getUsernameOrEmail().trim();
-        User user = userRepository.findByEmail(identifier.toLowerCase())
-                .or(() -> onlyUserNamed(identifier))
-                .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+        Optional<User> found = userRepository.findByEmail(identifier.toLowerCase())
+                .or(() -> onlyUserNamed(identifier));
+
+        // Unknown names are limited too, so the pause does not reveal which accounts exist
+        String account = found.map(u -> "password:" + u.getId()).orElse("unknown:" + identifier.toLowerCase());
+        attemptLimiter.check(account);
+        User user = found.orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
             throw new IllegalArgumentException("Invalid email or password");
         }
+        attemptLimiter.succeeded(account);
 
         // Check if 2-Step Verification is enabled
         if (user.isTwoFactorEnabled()) {
@@ -110,20 +117,12 @@ public class UserService {
         User user = userRepository.findById(jwtUtil.extractUserId(req.getChallengeToken()))
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        if (user.getPinLockedUntil() != null && user.getPinLockedUntil().isAfter(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Too many wrong PINs. Try again in 15 minutes.");
-        }
+        String account = "pin:" + user.getId();
+        attemptLimiter.check(account);
         if (user.getSecurityPin() == null || !passwordEncoder.matches(req.getPin(), user.getSecurityPin())) {
-            int failed = user.getFailedPins() == null ? 1 : user.getFailedPins() + 1;
-            boolean lock = failed >= MAX_PIN_ATTEMPTS;
-            user.setFailedPins(lock ? 0 : failed);
-            user.setPinLockedUntil(lock ? LocalDateTime.now().plusMinutes(15) : null);
-            userRepository.save(user);
             throw new IllegalArgumentException("Invalid 6-digit Security PIN");
         }
-        user.setFailedPins(0);
-        user.setPinLockedUntil(null);
-        userRepository.save(user);
+        attemptLimiter.succeeded(account);
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
         return new AuthResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getFullName(), user.getRole(), user.isTwoFactorEnabled(), user.isBiometricEnabled());

@@ -4,6 +4,7 @@ import com.payvault.wallet.dto.*;
 import com.payvault.wallet.model.LedgerEntry;
 import com.payvault.wallet.model.Wallet;
 import com.payvault.wallet.repository.LedgerRepository;
+import com.payvault.wallet.repository.TransferOutcomeRepository;
 import com.payvault.wallet.repository.WalletRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -24,17 +26,24 @@ public class WalletService {
 
     private static final Logger log = LoggerFactory.getLogger(WalletService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final BigDecimal WELCOME = new BigDecimal("25000.00");
 
     private final WalletRepository walletRepository;
     private final LedgerRepository ledgerRepository;
     private final LedgerHashService ledgerHashService;
+    private final TransferOutcomeRepository outcomes;
+    private final TransactionTemplate inOneTransaction;
 
     public WalletService(WalletRepository walletRepository,
                          LedgerRepository ledgerRepository,
-                         LedgerHashService ledgerHashService) {
+                         LedgerHashService ledgerHashService,
+                         TransferOutcomeRepository outcomes,
+                         TransactionTemplate inOneTransaction) {
         this.walletRepository = walletRepository;
         this.ledgerRepository = ledgerRepository;
         this.ledgerHashService = ledgerHashService;
+        this.outcomes = outcomes;
+        this.inOneTransaction = inOneTransaction;
     }
 
     @Transactional
@@ -76,11 +85,26 @@ public class WalletService {
     public Wallet getWalletByUserId(Long userId) {
         return walletRepository.findByUserId(userId).orElseGet(() -> {
             try {
-                return createWallet(new WalletCreateRequest(userId, "INR", new BigDecimal("25000.00")));
+                return inOneTransaction.execute(status -> createWallet(new WalletCreateRequest(userId, "INR", WELCOME)));
             } catch (DataIntegrityViolationException e) { // another request created it first
                 return walletRepository.findByUserId(userId).orElseThrow(() -> e);
             }
         });
+    }
+
+    /** Creates the wallet if wallet-service was down when this user registered. */
+    private Wallet lockWalletOf(Long userId) {
+        return walletRepository.findByUserIdForUpdate(userId)
+                .orElseGet(() -> createWallet(new WalletCreateRequest(userId, "INR", WELCOME)));
+    }
+
+    /** True if this wallet already has the entry, so a repeated request does not count twice. */
+    private boolean isRepeated(Wallet wallet, String reference, String type, BigDecimal amount) {
+        LedgerEntry earlier = entryOf(ledgerRepository.findByTransactionRef(reference), wallet, type);
+        if (earlier != null && earlier.getAmount().compareTo(amount) != 0) {
+            throw new IllegalArgumentException("This request was already completed with another amount. Check your balance before trying again.");
+        }
+        return earlier != null;
     }
 
     public Wallet getWalletById(Long walletId) {
@@ -90,11 +114,13 @@ public class WalletService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Wallet deposit(DepositRequest request) {
-        Wallet wallet = walletRepository.findByUserIdForUpdate(request.getUserId())
-                .orElseGet(() -> createWallet(new WalletCreateRequest(request.getUserId(), "INR", BigDecimal.ZERO)));
+        Wallet wallet = lockWalletOf(request.getUserId());
 
         if (!"ACTIVE".equalsIgnoreCase(wallet.getStatus())) {
             throw new IllegalStateException("Wallet status is " + wallet.getStatus() + " and cannot receive deposits");
+        }
+        if (request.getReference() != null && isRepeated(wallet, request.getReference(), "CREDIT", request.getAmount())) {
+            return wallet;
         }
 
         BigDecimal before = wallet.getBalance();
@@ -127,11 +153,13 @@ public class WalletService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Wallet withdraw(WithdrawRequest request) {
-        Wallet wallet = walletRepository.findByUserIdForUpdate(request.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for user: " + request.getUserId()));
+        Wallet wallet = lockWalletOf(request.getUserId());
 
         if (!"ACTIVE".equalsIgnoreCase(wallet.getStatus())) {
             throw new IllegalStateException("Wallet status is " + wallet.getStatus() + " and cannot process withdrawals");
+        }
+        if (request.getReference() != null && isRepeated(wallet, request.getReference(), "DEBIT", request.getAmount())) {
+            return wallet;
         }
 
         if (wallet.getBalance().compareTo(request.getAmount()) < 0) {
@@ -171,8 +199,7 @@ public class WalletService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public BankTransactionResponse bankDeposit(BankTransactionRequest req) {
-        Wallet wallet = walletRepository.findByUserIdForUpdate(req.getUserId())
-                .orElseGet(() -> createWallet(new WalletCreateRequest(req.getUserId(), "INR", BigDecimal.ZERO)));
+        Wallet wallet = lockWalletOf(req.getUserId());
 
         if (!"ACTIVE".equalsIgnoreCase(wallet.getStatus())) {
             throw new IllegalStateException("Wallet status is " + wallet.getStatus() + " and cannot be used");
@@ -219,8 +246,7 @@ public class WalletService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public BankTransactionResponse bankWithdraw(BankTransactionRequest req) {
-        Wallet wallet = walletRepository.findByUserIdForUpdate(req.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for user: " + req.getUserId()));
+        Wallet wallet = lockWalletOf(req.getUserId());
 
         if (!"ACTIVE".equalsIgnoreCase(wallet.getStatus())) {
             throw new IllegalStateException("Wallet status is " + wallet.getStatus() + " and cannot be used");
@@ -267,27 +293,33 @@ public class WalletService {
     }
 
     /**
-     * Atomically executes a peer-to-peer double-entry transfer with pessimistic lock ordering to prevent deadlock.
+     * Moves money between two wallets, once for each transaction reference. A refusal is final too: it is
+     * saved, so a copy of the request that arrives late cannot pay after transaction-service was told no.
      */
-    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED, noRollbackFor = TransferRefusedException.class)
     public TransferResult transferInternal(TransferInternalRequest request) {
         if (request.getSenderUserId().equals(request.getRecipientUserId())) {
             throw new IllegalArgumentException("Sender and recipient cannot be the same account");
+        }
+
+        if (outcomes.claim(request.getTransactionRef()) == 0) {
+            String refusal = outcomes.findRefusal(request.getTransactionRef());
+            if (refusal != null) {
+                throw new TransferRefusedException(refusal);
+            }
         }
 
         // Lock in consistent order (by user ID) to prevent database deadlocks
         Long firstUserId = Math.min(request.getSenderUserId(), request.getRecipientUserId());
         Long secondUserId = Math.max(request.getSenderUserId(), request.getRecipientUserId());
 
-        Wallet firstLocked = walletRepository.findByUserIdForUpdate(firstUserId)
-                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for user id: " + firstUserId));
-        Wallet secondLocked = walletRepository.findByUserIdForUpdate(secondUserId)
-                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for user id: " + secondUserId));
+        Wallet firstLocked = lockWalletOf(firstUserId);
+        Wallet secondLocked = lockWalletOf(secondUserId);
 
         Wallet senderWallet = request.getSenderUserId().equals(firstUserId) ? firstLocked : secondLocked;
         Wallet recipientWallet = request.getRecipientUserId().equals(firstUserId) ? firstLocked : secondLocked;
 
-        // Both wallets are locked, so a repeated request waits here and then finds the first one's entries
+        // A repeated request finds the entries of the first one
         List<LedgerEntry> earlier = ledgerRepository.findByTransactionRef(request.getTransactionRef());
         LedgerEntry debit = entryOf(earlier, senderWallet, "DEBIT");
         LedgerEntry credit = entryOf(earlier, recipientWallet, "CREDIT");
@@ -299,15 +331,15 @@ public class WalletService {
         }
 
         if (!"ACTIVE".equalsIgnoreCase(senderWallet.getStatus())) {
-            throw new IllegalStateException("Sender wallet is " + senderWallet.getStatus());
+            throw refuse(request, "Sender wallet is " + senderWallet.getStatus());
         }
         if (!"ACTIVE".equalsIgnoreCase(recipientWallet.getStatus())) {
-            throw new IllegalStateException("Recipient wallet is " + recipientWallet.getStatus());
+            throw refuse(request, "Recipient wallet is " + recipientWallet.getStatus());
         }
 
         // Strict balance check to prevent overdraft / negative balances
         if (senderWallet.getBalance().compareTo(request.getAmount()) < 0) {
-            throw new IllegalArgumentException("Insufficient funds. Sender balance: ₹"
+            throw refuse(request, "Insufficient funds. Sender balance: ₹"
                     + senderWallet.getBalance() + ", Requested transfer: ₹" + request.getAmount());
         }
 
@@ -377,6 +409,11 @@ public class WalletService {
                 LocalDateTime.now(),
                 "Transfer executed successfully"
         );
+    }
+
+    private TransferRefusedException refuse(TransferInternalRequest request, String reason) {
+        outcomes.refuse(request.getTransactionRef(), reason);
+        return new TransferRefusedException(reason);
     }
 
     private static LedgerEntry entryOf(List<LedgerEntry> entries, Wallet wallet, String type) {

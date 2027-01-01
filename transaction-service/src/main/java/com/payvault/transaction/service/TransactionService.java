@@ -105,7 +105,7 @@ public class TransactionService {
 
     /**
      * Asks wallet-service to move the money. Repeating this is safe, because
-     * wallet-service pays each transaction reference only once.
+     * wallet-service gives each transaction reference one final answer.
      */
     private Transaction settle(Transaction tx) {
         TransferInternalRequest order = new TransferInternalRequest(tx.getSenderUserId(), tx.getRecipientUserId(),
@@ -139,7 +139,13 @@ public class TransactionService {
     public void settlePending() {
         // Younger ones may still be in processTransfer
         LocalDateTime before = LocalDateTime.now().minusSeconds(settleAfterSeconds);
-        transactionRepository.findTop50ByStatusAndCreatedAtBeforeOrderById("PENDING", before).forEach(this::settle);
+        for (Transaction tx : transactionRepository.findTop50ByStatusAndCreatedAtBeforeOrderById("PENDING", before)) {
+            try {
+                settle(tx);
+            } catch (RuntimeException e) { // one broken payment must not hold up the others
+                log.error("Transaction {} could not be settled", tx.getTransactionRef(), e);
+            }
+        }
     }
 
     private TransactionResponse repeated(Transaction existing, TransferRequest request) {

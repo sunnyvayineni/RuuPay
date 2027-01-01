@@ -2,6 +2,7 @@
 // ./start-all.sh && node e2e-test.mjs
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { openSync, readFileSync, writeFileSync } from 'node:fs';
 
 const GATEWAY = 'http://localhost:9080';
@@ -70,6 +71,53 @@ await check('nobody pays more than they have', async () => {
   const { status, data } = await pay(asha, bilal, 999999, `big-${run}`);
   assert.equal(status, 400);
   assert.match(data.error, /Insufficient funds/);
+});
+
+await check('copies of one transfer all get the same answer', async () => {
+  const secret = Buffer.from(readFileSync('.env', 'utf8').match(/^JWT_SECRET=(.+)$/m)[1], 'base64');
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = `${part({ alg: 'HS256' })}.${part({ sub: 'test', role: 'ROLE_SERVICE', iat: now, exp: now + 60 })}`;
+  const token = `${unsigned}.${createHmac('sha256', secret).update(unsigned).digest('base64url')}`;
+  const order = (transactionRef, amount) =>
+    fetch('http://localhost:9082/api/wallets/transfer-internal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ senderUserId: chen.id, recipientUserId: bilal.id, amount, transactionRef }),
+    }).then((r) => r.status);
+
+  const chen = await register('chen');
+  for (let round = 0; round < 5; round++) {
+    // Too much money at first. A deposit arrives in the middle of ten copies.
+    const before = (await wallet(chen)).balance;
+    const copies = Array.from({ length: 10 }, () => order(`TXN-RACE${round}-${run}`, before + 50));
+    const deposit = call('POST', '/api/wallets/deposit', { user: chen, body: { userId: chen.id, amount: 100 } });
+    const answers = new Set(await Promise.all(copies));
+    assert.equal((await deposit).status, 200);
+    assert.equal(answers.size, 1, `different answers: ${[...answers]}`);
+    const paid = answers.has(200);
+    assert.ok(paid || answers.has(400), String([...answers]));
+    assert.equal((await wallet(chen)).balance, paid ? 50 : before + 100);
+    assert.equal(await order(`TXN-RACE${round}-${run}`, before + 50), paid ? 200 : 400);
+    assert.equal((await wallet(chen)).balance, paid ? 50 : before + 100);
+  }
+});
+
+await check('a repeated deposit counts once', async () => {
+  const dipa = await register('dipa');
+  const body = { userId: dipa.id, amount: 75, reference: `dep-${run}` };
+  const results = await Promise.all([1, 2, 3].map(() => call('POST', '/api/wallets/deposit', { user: dipa, body })));
+  assert.deepEqual(results.map((r) => r.status), [200, 200, 200]);
+  assert.equal((await wallet(dipa)).balance, 25075);
+});
+
+await check('five wrong passwords pause the login', async () => {
+  const eli = await register('eli');
+  const login = (password) => call('POST', '/api/auth/login', { body: { usernameOrEmail: eli.email, password } });
+  const guesses = await Promise.all(Array.from({ length: 12 }, () => login('wrong-one')));
+  assert.equal(guesses.filter((r) => r.status === 400).length, 5);
+  assert.equal(guesses.filter((r) => r.status === 429).length, 7);
+  assert.equal((await login('password123')).status, 429);
 });
 
 await check("nobody uses another person's money", async () => {

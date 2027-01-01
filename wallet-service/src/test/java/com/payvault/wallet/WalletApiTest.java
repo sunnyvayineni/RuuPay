@@ -1,7 +1,9 @@
 package com.payvault.wallet;
 
+import com.payvault.wallet.dto.DepositRequest;
 import com.payvault.wallet.dto.TransferInternalRequest;
 import com.payvault.wallet.dto.WalletCreateRequest;
+import com.payvault.wallet.dto.WithdrawRequest;
 import com.payvault.wallet.model.LedgerEntry;
 import com.payvault.wallet.repository.LedgerRepository;
 import com.payvault.wallet.service.WalletService;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -83,6 +86,50 @@ class WalletApiTest {
 
         assertEquals(0, new BigDecimal("900").compareTo(wallets.getWalletByUserId(alice).getBalance()));
         assertEquals(0, new BigDecimal("1100").compareTo(wallets.getWalletByUserId(bob).getBalance()));
+    }
+
+    @Test
+    void aRefusedTransferIsNeverPaidLater() {
+        TransferInternalRequest order = new TransferInternalRequest(alice, bob, new BigDecimal("1500.00"), "TXN-R" + alice, "Rent");
+        assertThrows(IllegalArgumentException.class, () -> wallets.transferInternal(order));
+        wallets.deposit(new DepositRequest(alice, new BigDecimal("1000.00"), null, null));
+
+        // A delayed copy of the request arrives now, when there is enough money
+        assertThrows(IllegalArgumentException.class, () -> wallets.transferInternal(order));
+        assertBalance(alice, "2000");
+        assertBalance(bob, "1000");
+    }
+
+    @Test
+    void repeatedDepositsAndWithdrawalsCountOnce() {
+        DepositRequest deposit = new DepositRequest(alice, new BigDecimal("50.00"), "DEP-" + alice, null);
+        wallets.deposit(deposit);
+        wallets.deposit(deposit);
+        assertBalance(alice, "1050");
+
+        WithdrawRequest withdrawal = new WithdrawRequest(alice, new BigDecimal("20.00"), "WTH-" + alice, null);
+        wallets.withdraw(withdrawal);
+        wallets.withdraw(withdrawal);
+        assertBalance(alice, "1030");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> wallets.deposit(new DepositRequest(alice, new BigDecimal("60.00"), "DEP-" + alice, null)));
+        assertBalance(alice, "1030");
+    }
+
+    @Test
+    void aMissingWalletIsCreatedWithItsWelcomeMoney() {
+        Long carol = NEXT_USER.getAndIncrement(); // registered while wallet-service was down
+        wallets.transferInternal(new TransferInternalRequest(alice, carol, new BigDecimal("100.00"), "TXN-C" + carol, null));
+        assertBalance(carol, "25100");
+
+        Long dave = NEXT_USER.getAndIncrement();
+        wallets.deposit(new DepositRequest(dave, new BigDecimal("50.00"), null, null));
+        assertBalance(dave, "25050");
+    }
+
+    private void assertBalance(Long user, String expected) {
+        assertEquals(0, new BigDecimal(expected).compareTo(wallets.getWalletByUserId(user).getBalance()));
     }
 
     @Test
