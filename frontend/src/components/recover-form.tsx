@@ -21,7 +21,7 @@ export function RecoverForm() {
     return (
       <AuthPage
         title="Password changed"
-        text="All devices were signed out, and your sign-in code is off. Create a new recovery code in your profile."
+        text="We signed you out everywhere and turned off your sign-in code. Remember to create a new recovery code in your profile."
         footer=""
       >
         <Button asChild size="lg" className="w-full">
@@ -31,7 +31,7 @@ export function RecoverForm() {
     );
   }
   return (
-    <AuthPage title="New password" text="Use the recovery code that you saved from your profile." footer={<Link href="/login">Back to sign in</Link>}>
+    <AuthPage title="Set a new password" text="Enter the recovery code you saved from your profile." footer={<Link href="/login">Back to sign in</Link>}>
       <form onSubmit={submit} className="grid gap-5">
         <Field label="Email or Pay ID" name="login" autoComplete="username" autoCapitalize="none" required />
         <Field
@@ -56,7 +56,7 @@ export function RecoverForm() {
         />
         {recover.isError && <ErrorNote>{messageOf(recover.error)}</ErrorNote>}
         <Button type="submit" size="lg" busy={recover.isPending}>
-          Change password
+          Save password
         </Button>
       </form>
     </AuthPage>

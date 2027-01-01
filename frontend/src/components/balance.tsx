@@ -2,7 +2,7 @@
 
 import { Eye, EyeOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { money } from '@/lib/format';
+import { exactMoney } from '@/lib/format';
 import { useWallet } from '@/lib/hooks';
 import { ErrorNote } from './ui/misc';
 
@@ -26,13 +26,16 @@ export function Balance() {
     } catch {}
   }
 
+  const [rupees, paise] = wallet ? exactMoney(wallet.balance) : [];
+
   return (
     <section>
       <h2 className="text-sm">Wallet balance</h2>
       <div className="flex items-center gap-1">
         {wallet ? (
-          <p data-testid="balance" className="text-4xl leading-tight font-semibold tabular-nums">
-            {hidden ? '₹ ••••••' : money(wallet.balance)}
+          <p data-testid="balance" className="text-4xl leading-tight font-bold tabular-nums">
+            {hidden ? '₹ ••••••' : rupees}
+            {!hidden && <span className="text-[0.62em]">{paise}</span>}
           </p>
         ) : (
           <div className="my-1 h-8 w-44 animate-pulse rounded bg-ink/10" />
@@ -46,7 +49,7 @@ export function Balance() {
           {hidden ? <Eye className="size-4.5" /> : <EyeOff className="size-4.5" />}
         </button>
       </div>
-      {isError && !wallet && <ErrorNote>Your balance cannot be loaded right now. Your money is safe. This page tries again by itself.</ErrorNote>}
+      {isError && !wallet && <ErrorNote>We can’t load your balance right now. Your money is safe, and we’ll keep trying.</ErrorNote>}
     </section>
   );
 }

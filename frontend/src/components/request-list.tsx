@@ -38,7 +38,7 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
     openPayment({
       id: request.requesterId,
       name: request.requesterName,
-      detail: request.note ?? 'Asked you for this',
+      detail: request.note ?? 'Requested money',
       amount: request.amount,
       path: `requests/${request.id}/pay`,
       body: {},
@@ -55,11 +55,11 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
           <li key={request.id} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3 first:pt-0 last:pb-0">
             <Avatar name={name} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-lg leading-snug">{name}</p>
+              <p className="truncate text-lg leading-snug font-medium">{name}</p>
               <p className="truncate text-sm text-muted">{request.note || when(request.createdAt)}</p>
             </div>
             <div className="text-right">
-              <p className="text-lg leading-snug font-medium tabular-nums">{money(request.amount)}</p>
+              <p className="text-lg leading-snug font-semibold tabular-nums">{money(request.amount)}</p>
               {(mine || !open) && <Badge tone={STATUS[request.status].tone}>{STATUS[request.status].text}</Badge>}
             </div>
             {open && (

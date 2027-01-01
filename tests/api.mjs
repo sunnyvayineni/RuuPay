@@ -134,7 +134,7 @@ try {
     const key = newKey();
     const { status, data } = await pay(chen, bilal, 25000.01, { key });
     assert.equal(status, 400);
-    assert.match(data.error, /not enough money/);
+    assert.match(data.error, /enough money/);
     assert.equal((await pay(chen, bilal, 25000.01, { key })).status, 400);
     assert.equal((await pay(chen, chen, 5)).status, 400);
     for (const amount of [0, -5, 1.005, '5', null]) assert.equal((await pay(chen, bilal, amount)).status, 400);
@@ -146,7 +146,7 @@ try {
     for (let i = 0; i < 2; i++) await ok('POST', 'wallet/add', { user: rich, body: { amount: 100000, key: newKey() } });
     const results = await Promise.all(Array.from({ length: 6 }, () => pay(rich, chen, 30000)));
     assert.equal(results.filter((r) => r.status === 200).length, 3);
-    assert.match(results.find((r) => r.status === 400).data.error, /₹1,00,000 a day\. ₹10,000 is left/);
+    assert.match(results.find((r) => r.status === 400).data.error, /limit is ₹1,00,000\. You can still pay ₹10,000 today/);
     const wallet = await ok('GET', 'wallet', { user: rich });
     assert.deepEqual([wallet.balance, wallet.paidToday, wallet.dailyLimit], [135000, 90000, 100000]);
   });
@@ -211,19 +211,19 @@ try {
     const body = { amount: 75, key: newKey() };
     await Promise.all([1, 2, 3].map(() => ok('POST', 'wallet/add', { user: dipa, body })));
     assert.equal(await balance(dipa), 25075);
-    await refused(/not enough money/, 'POST', 'wallet/withdraw', { user: dipa, body: { amount: 25076, key: newKey() } });
+    await refused(/enough money/, 'POST', 'wallet/withdraw', { user: dipa, body: { amount: 25076, key: newKey() } });
     await ok('POST', 'wallet/withdraw', { user: dipa, body: { amount: 75, key: newKey() } });
     assert.equal(await balance(dipa), 25000);
   });
 
   await check('signing in with a code, and ending the login on other devices', async () => {
     const kiran = await join('kiran');
-    await refused(/password is wrong/, 'PUT', 'me/code', { user: kiran, body: { password: 'wrong password', code: '482913' } });
+    await refused(/Wrong password/, 'PUT', 'me/code', { user: kiran, body: { password: 'wrong password', code: '482913' } });
     await ok('PUT', 'me/code', { user: kiran, body: { password, code: '482913' } });
     const { challenge, token } = await ok('POST', 'auth/login', { body: { login: `${kiran.payId}@ruupay`, password } });
     assert.equal(token, undefined);
     assert.equal((await call('GET', 'me', { user: { token: challenge } })).status, 401);
-    await refused(/code is wrong/, 'POST', 'auth/code', { body: { challenge, code: '000000' } });
+    await refused(/Wrong code/, 'POST', 'auth/code', { body: { challenge, code: '000000' } });
     const phone = await ok('POST', 'auth/code', { body: { challenge, code: '482913' }, agent: 'iPhone Safari' });
     assert.equal((await call('POST', 'auth/code', { body: { challenge, code: '482913' } })).status, 400);
     assert.deepEqual((await ok('GET', 'me/sessions', { user: kiran })).map((s) => [s.device, s.current]), [['Chrome on Mac', true], ['Safari on iPhone', false]]);
@@ -242,7 +242,7 @@ try {
     assert.equal((await recover(code.toLowerCase().replaceAll('-', ' '), 'another password')).status, 200);
     assert.equal((await recover(code, 'a third password')).status, 400);
     assert.equal((await call('GET', 'me', { user: lata })).status, 401);
-    await refused(/wrong/, 'POST', 'auth/login', { body: { login: lata.payId, password } });
+    await refused(/^Wrong Pay ID, email or password/, 'POST', 'auth/login', { body: { login: lata.payId, password } });
     await ok('POST', 'auth/login', { body: { login: lata.payId, password: 'another password' } });
   });
 
@@ -251,9 +251,9 @@ try {
     const register = (change) => ({ body: { ...body, ...change } });
     await refused(/too easy/, 'POST', 'auth/register', register({ paymentPin: '1234' }));
     await refused(/8 characters/, 'POST', 'auth/register', register({ password: 'short' }));
-    await refused(/Pay ID has/, 'POST', 'auth/register', register({ payId: 'a b' }));
+    await refused(/for your Pay ID/, 'POST', 'auth/register', register({ payId: 'a b' }));
     await refused(/is taken/, 'POST', 'auth/register', register({ payId: asha.payId.toUpperCase() }));
-    await refused(/already an account/, 'POST', 'auth/register', register({ email: `${asha.payId}@EXAMPLE.com` }));
+    await refused(/already has an account/, 'POST', 'auth/register', register({ email: `${asha.payId}@EXAMPLE.com` }));
   });
 
   await check('strangers see a name and a Pay ID, and nothing else', async () => {

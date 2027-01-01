@@ -178,7 +178,7 @@ fn hard_to_guess(pin: &str) -> Result<()> {
     digits(pin, 4, "The payment PIN")?;
     let steps: Vec<i16> = pin.as_bytes().windows(2).map(|pair| i16::from(pair[1]) - i16::from(pair[0])).collect();
     if steps.iter().all(|step| *step == steps[0] && step.abs() <= 1) {
-        return refused("This PIN is too easy to guess. Avoid 1234 or 0000.");
+        return refused("This PIN is too easy to guess. Try another one.");
     }
     Ok(())
 }
@@ -187,14 +187,14 @@ fn good_password(password: &str) -> Result<()> {
     if (8..=128).contains(&password.chars().count()) {
         Ok(())
     } else {
-        refused("The password needs at least 8 characters.")
+        refused("Use at least 8 characters for your password.")
     }
 }
 
 fn phone_number(phone: Option<String>) -> Result<Option<String>> {
     let phone = phone.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty());
     match &phone {
-        Some(text) if text.len() > 20 || !text.chars().all(|c| c.is_ascii_digit() || " +-".contains(c)) => refused("This phone number is not right."),
+        Some(text) if text.len() > 20 || !text.chars().all(|c| c.is_ascii_digit() || " +-".contains(c)) => refused("Enter a valid phone number."),
         _ => Ok(phone),
     }
 }
@@ -218,14 +218,14 @@ pub async fn register(State(app): State<App>, headers: HeaderMap, Body(form): Bo
         && pay_id.ends_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
         && pay_id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-');
     if !fine {
-        return refused("A Pay ID has 3 to 30 letters, digits, dots or dashes, and starts with a letter.");
+        return refused("Use 3 to 30 letters, numbers, dots or dashes for your Pay ID, and start with a letter.");
     }
     let email = clean(&form.email, "Your email", 128)?.to_lowercase();
     if !email
         .split_once('@')
         .is_some_and(|(user, host)| !user.is_empty() && host.contains('.') && !host.contains('@') && !email.contains(char::is_whitespace))
     {
-        return refused("This email address is not right.");
+        return refused("Enter a valid email address.");
     }
     good_password(&form.password)?;
     hard_to_guess(&form.payment_pin)?;
@@ -242,8 +242,8 @@ pub async fn register(State(app): State<App>, headers: HeaderMap, Body(form): Bo
         .fetch_one(&mut *tx)
         .await
         .map_err(|error| match error.as_database_error().and_then(|e| e.constraint()) {
-            Some("users_pay_id_key") => AppError::Refused(format!("{pay_id}@ruupay is taken. Choose another Pay ID.")),
-            Some("users_email_key") => AppError::Refused("There is already an account with this email.".into()),
+            Some("users_pay_id_key") => AppError::Refused(format!("{pay_id}@ruupay is taken. Try another one.")),
+            Some("users_email_key") => AppError::Refused("This email already has an account. Sign in instead.".into()),
             _ => error.into(),
         })?;
     wallet::open(&mut tx, id).await?;
@@ -270,7 +270,7 @@ pub async fn login(State(app): State<App>, headers: HeaderMap, Body(form): Body<
         &key,
         form.password,
         user.as_ref().map(|u| u.password_hash.clone()),
-        "The Pay ID, email or password is wrong.",
+        "Wrong Pay ID, email or password.",
     )
     .await?;
     let user = user.ok_or(AppError::SignedOut)?;
@@ -306,13 +306,15 @@ pub async fn second_step(State(app): State<App>, headers: HeaderMap, Body(form):
         .bind(&challenge)
         .fetch_optional(&app.db)
         .await?;
-    let Some(id) = id else { return refused("This took too long. Sign in again.") };
+    let Some(id) = id else {
+        return refused("That took too long. Please sign in again.");
+    };
     secrets::check(
         &app.db,
         &format!("code:{id}"),
         form.code,
         user(&app.db, id).await?.code_hash,
-        "This code is wrong.",
+        "Wrong code. Please try again.",
     )
     .await?;
 
@@ -363,7 +365,7 @@ pub async fn recover(State(app): State<App>, Body(form): Body<Recovery>) -> Resu
         &key,
         code,
         user.as_ref().and_then(|u| u.recovery_hash.clone()),
-        "The Pay ID, email or recovery code is wrong.",
+        "Wrong Pay ID, email or recovery code.",
     )
     .await?;
     let user = user.ok_or(AppError::SignedOut)?;
@@ -377,7 +379,7 @@ pub async fn recover(State(app): State<App>, Body(form): Body<Recovery>) -> Resu
         .execute(&mut *tx)
         .await?;
     if changed.rows_affected() == 0 {
-        return refused("This recovery code was already used.");
+        return refused("This recovery code has already been used.");
     }
     sqlx::query("DELETE FROM sessions WHERE user_id = $1").bind(user.id).execute(&mut *tx).await?;
     sqlx::query("DELETE FROM attempts WHERE key = $1")
@@ -417,7 +419,7 @@ pub async fn change_profile(State(app): State<App>, me: Me, Body(form): Body<Pro
 /// Changes of secrets need the password, so an open page is not enough
 async fn check_password(app: &App, me: &Me, password: String) -> Result<()> {
     let hash = user(&app.db, me.id).await?.password_hash;
-    secrets::check(&app.db, &format!("password:{}", me.id), password, Some(hash), "This password is wrong.").await
+    secrets::check(&app.db, &format!("password:{}", me.id), password, Some(hash), "Wrong password.").await
 }
 
 #[derive(Deserialize)]

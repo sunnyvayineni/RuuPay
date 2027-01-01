@@ -5,8 +5,8 @@ import { THEME_SCRIPT } from '@/lib/theme';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'RuuPay', template: '%s · RuuPay' },
-  description: 'Earn when you work. Pay when you buy. A demo wallet where every payment goes through exactly once.',
+  title: { default: 'RuuPay', template: '%s | RuuPay' },
+  description: 'Pay friends, split bills and recharge your phone. A payment app you can try with play money.',
 };
 
 export const viewport: Viewport = {

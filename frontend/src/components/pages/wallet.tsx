@@ -22,7 +22,7 @@ export function WalletPage() {
       <Spending />
       {entries && entries.length > 1 && (
         <Section>
-          <SectionTitle title="Your balance over time" />
+          <SectionTitle title="Balance history" />
           <BalanceChart newestFirst={entries} />
         </Section>
       )}
@@ -58,7 +58,7 @@ function DailyLimit() {
         <div className="h-full rounded-full bg-haldi" style={{ width: `${Math.min(100, (wallet.paidToday / wallet.dailyLimit) * 100)}%` }} />
       </div>
       <p className="mt-1 text-sm text-muted">
-        You can pay {shortMoney(leftToday(wallet))} more today, of {shortMoney(wallet.dailyLimit)}.
+        {shortMoney(leftToday(wallet))} left of today’s {shortMoney(wallet.dailyLimit)} limit
       </p>
     </div>
   );
@@ -75,7 +75,7 @@ function MoveMoney({ direction }: { direction: 'add' | 'withdraw' }) {
   function submit(event: FormEvent) {
     event.preventDefault();
     const amount = parseAmount(amountText);
-    setProblem(amount ? null : 'Enter an amount with at most 2 decimals, such as 250 or 99.50.');
+    setProblem(amount ? null : 'Enter a valid amount, like 250 or 99.50.');
     if (!amount) return;
     move.mutate(
       { amount, note: note.trim(), key },

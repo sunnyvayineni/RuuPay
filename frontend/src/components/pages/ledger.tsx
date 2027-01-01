@@ -71,16 +71,19 @@ export function LedgerPage() {
       <PageTitle title="History" />
       <Section className="lg:mb-4">
         <div className="mb-3 flex items-start justify-between gap-4">
-          <dl className="flex gap-8">
-            {(['CREDIT', 'DEBIT'] as const).map((type) => (
-              <div key={type}>
-                <dt className="text-sm text-muted">{type === 'CREDIT' ? 'In' : 'Out'}, last 30 days</dt>
-                <dd className={cn('text-2xl font-semibold tabular-nums', type === 'CREDIT' && 'text-good')}>
-                  {entries ? money(total(entries, type)) : <Skeleton className="h-9 w-32" />}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div>
+            <p className="mb-1 font-medium">Last 30 days</p>
+            <dl className="flex gap-8">
+              {(['CREDIT', 'DEBIT'] as const).map((type) => (
+                <div key={type}>
+                  <dt className="text-sm text-muted">{type === 'CREDIT' ? 'Money in' : 'Money out'}</dt>
+                  <dd className={cn('text-2xl font-semibold tabular-nums', type === 'CREDIT' && 'text-good')}>
+                    {entries ? money(total(entries, type)) : <Skeleton className="h-9 w-32" />}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           <div className="flex gap-2 print:hidden">
             <Button look="outline" size="sm" disabled={!shown?.length} onClick={() => window.print()} className="max-sm:hidden">
               <Printer /> Print
@@ -105,7 +108,12 @@ export function LedgerPage() {
           <label className="relative block">
             <span className="sr-only">Search your history</span>
             <Search className="pointer-events-none absolute top-3 left-3.5 size-5 text-muted" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" className={cn(inputClass, 'h-11 pl-11')} />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by name or note"
+              className={cn(inputClass, 'h-11 pl-11')}
+            />
           </label>
         </div>
 
@@ -118,7 +126,7 @@ export function LedgerPage() {
         <Skeleton className="h-64" />
       ) : !shown.length ? (
         <Section>
-          <Empty title="No entries" text={entries?.length ? 'Nothing matches your search.' : 'Your first payment appears here.'} />
+          <Empty title="Nothing here" text={entries?.length ? 'No payments match your search.' : 'Your payments will show up here.'} />
         </Section>
       ) : (
         [...days].map(([day, items]) => (
@@ -171,13 +179,13 @@ function Check({ entries, userId, shown, onShown }: { entries?: LedgerEntry[]; u
       <p>
         <span role="status">
           {broken
-            ? `This history was changed. The fingerprint of entry ${broken.no} does not match. `
+            ? `Entry ${broken.no} was changed after it was saved. `
             : entries.length === 1
-              ? 'Your entry is intact. '
-              : `All ${entries.length} entries are intact. `}
+              ? '1 entry verified. '
+              : `All ${entries.length} entries verified. `}
         </span>
         <button type="button" aria-pressed={shown} onClick={() => onShown(!shown)} className="text-brand underline-offset-4 hover:underline">
-          {shown ? 'Hide fingerprints' : 'Show fingerprints'}
+          {shown ? 'Hide details' : 'Show details'}
         </button>
       </p>
     </div>

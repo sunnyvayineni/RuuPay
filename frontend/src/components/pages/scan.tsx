@@ -23,7 +23,7 @@ export function ScanPage({ start }: { start: View }) {
     <div className="mx-auto max-w-md">
       <PageTitle title="Scan and pay" />
       <Section className="grid gap-5">
-        <Choice label="Scan or show a code" value={view} onValue={setView} options={{ scan: 'Scan', code: 'My code' }} />
+        <Choice label="Scan or show a code" value={view} onValue={setView} options={{ scan: 'Scan', code: 'My QR code' }} />
         {view === 'scan' ? <Scanner /> : <MyCode />}
       </Section>
     </div>
@@ -56,8 +56,8 @@ function Scanner() {
   const use = useCallback(
     (text: string) => {
       const code = readCode(text);
-      if (code === 'real-upi') setProblem('This is a code for real money. RuuPay is a demo and cannot pay it.');
-      else if (!code) setProblem('This is not a RuuPay code.');
+      if (code === 'real-upi') setProblem('This is a real UPI code. RuuPay only works with play money.');
+      else if (!code) setProblem('This isn’t a RuuPay code.');
       else router.push(sendPage(code));
       return !!code && code !== 'real-upi';
     },
@@ -102,7 +102,7 @@ function Scanner() {
     const photo = await createImageBitmap(file).catch(() => null);
     const text = photo && (await findCode(photo, document.createElement('canvas')));
     if (text) use(text);
-    else setProblem('There is no readable code in this picture.');
+    else setProblem('We couldn’t find a QR code in this picture.');
   }
 
   return (
@@ -113,7 +113,7 @@ function Scanner() {
           <div aria-hidden className="absolute inset-[16%] rounded-xl shadow-[0_0_0_100vmax_rgb(28_31_79/0.55)] outline-4 outline-haldi" />
         ) : (
           <p className="absolute inset-0 grid place-items-center p-10 text-center text-lg text-white">
-            {camera === 'starting' ? 'Starting the camera…' : 'The camera is off. Allow it in your browser, or choose a picture of the code.'}
+            {camera === 'starting' ? 'Starting the camera…' : 'Allow camera access in your browser, or choose a picture of the code.'}
           </p>
         )}
       </div>
@@ -165,10 +165,10 @@ function MyCode() {
             imageSettings={{ src: '/icon.svg', width: 44, height: 44, excavate: true }}
           />
         </div>
-        <p className="mt-2 h-6 text-lg font-medium tabular-nums">{amount ? `Asks for ${money(amount)}` : ''}</p>
+        <p className="mt-2 h-6 text-lg font-medium tabular-nums">{amount ? `Requesting ${money(amount)}` : ''}</p>
       </section>
       <Field
-        label="Ask for a fixed amount"
+        label="Set an amount"
         placeholder="Optional"
         inputMode="decimal"
         value={amountText}

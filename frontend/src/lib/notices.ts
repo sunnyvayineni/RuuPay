@@ -8,11 +8,11 @@ export function noticeTitle({ kind, name, amount }: Pick<Notice, 'kind' | 'name'
     case 'RECEIVED':
       return `${sum} received from ${name}`;
     case 'REQUESTED':
-      return `${name} asks for ${sum}`;
+      return `${name} requested ${sum}`;
     case 'DECLINED':
       return `${name} declined your request for ${sum}`;
     case 'SIGNED_IN':
-      return `New sign-in: ${name}`;
+      return `New sign-in from ${name}`;
     case 'PASSWORD_CHANGED':
       return 'Your password was changed';
     case 'PIN_CHANGED':

@@ -23,7 +23,7 @@ export async function api<T>(path: string, options: { method?: 'POST' | 'PUT' | 
 
   if (response.status === 401) window.location.assign('/login');
   throw new ApiError(
-    data?.error ?? (response.status >= 500 ? 'Something is not working right now. Please try again.' : 'Please check what you entered.'),
+    data?.error ?? (response.status >= 500 ? 'Something went wrong on our side. Please try again.' : 'Please check the details and try again.'),
     response.status
   );
 }

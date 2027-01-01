@@ -64,8 +64,8 @@ function Bill({ kind }: { kind: BillerKind }) {
   function review(event: FormEvent) {
     event.preventDefault();
     const amount = parseAmount(amountText);
-    if (!amount) return setProblem('Enter an amount with at most 2 decimals, such as 250 or 99.50.');
-    if (wallet && amount > wallet.balance) return setProblem(`You have ${money(wallet.balance)}. Enter a smaller amount or add money first.`);
+    if (!amount) return setProblem('Enter a valid amount, like 250 or 99.50.');
+    if (wallet && amount > wallet.balance) return setProblem(`Your balance is ${money(wallet.balance)}. Try a smaller amount or add money.`);
     setProblem(null);
     const note = kind === 'MOBILE' ? `Recharge ${number}` : `${name} bill ${number}`;
     openPayment(payTo(biller, amount, note), (paid) => {
@@ -115,7 +115,7 @@ function Bill({ kind }: { kind: BillerKind }) {
         <Button type="submit" size="lg">
           Continue
         </Button>
-        <p className="text-sm text-muted">The companies are made up. You pay with play money.</p>
+        <p className="text-sm text-muted">These companies aren’t real. You’re paying with play money.</p>
       </form>
     </Section>
   );

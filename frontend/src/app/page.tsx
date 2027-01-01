@@ -20,27 +20,27 @@ const PARTS = [
     picture: 'split',
     alt: 'A dinner bill of ₹1,800 shared between three friends',
     title: 'Split a bill',
-    text: 'Add the friends who were there and type the total. Everyone gets a request with their share, down to the last paisa.',
+    text: 'Add your friends and enter the total. Each of them gets a request for their share, exact to the paisa.',
   },
   {
     picture: 'pin',
     alt: 'The number pad for the payment PIN',
-    title: 'Pay with a PIN',
-    text: 'Scan a code, or search a name or Pay ID. Every payment asks for your 4-digit PIN, and five wrong tries pause it for 15 minutes.',
+    title: 'Pay with your PIN',
+    text: 'Scan a QR code or find someone by name. You confirm every payment with your 4-digit PIN.',
   },
   {
     picture: 'history',
     alt: 'The payment history, sorted by day',
-    title: 'Look things up later',
-    text: 'The history is sorted by day and can be searched, printed or downloaded. Your browser checks that nobody changed an old entry.',
+    title: 'Find any payment later',
+    text: 'Search your history, print it or download it. Every entry is verified, so you’d notice if one was changed.',
   },
 ];
 
 const QUESTIONS = [
-  { title: 'Is this real money?', text: 'No. Every account starts with ₹25,000 of play money. RuuPay is not connected with RuPay, UPI or any bank.' },
-  { title: 'What if the internet drops while I pay?', text: 'Tap “Try again”. It counts as the same payment, so the money leaves your wallet only once.' },
-  { title: 'What if the server crashes?', text: 'A payment is saved completely or not at all. There is no state where money has left you and not arrived.' },
-  { title: 'I forgot my password', text: 'Use the recovery code from your profile. Create one on your first day and keep it away from your phone.' },
+  { title: 'Is this real money?', text: 'No, it’s all play money. RuuPay isn’t connected to RuPay, UPI or any bank.' },
+  { title: 'What if my internet drops while I’m paying?', text: 'Tap “Try again”. It’s still the same payment, so you won’t be charged twice.' },
+  { title: 'What if RuuPay goes down?', text: 'A payment either goes through fully or doesn’t happen at all. Money never leaves you without arriving.' },
+  { title: 'What if I forget my password?', text: 'Use your recovery code to set a new one. You can create the code in your profile.' },
 ];
 
 export default async function Home() {
@@ -58,10 +58,10 @@ export default async function Home() {
         </header>
         <section className="mx-auto grid max-w-5xl gap-x-12 px-5 pt-8 md:grid-cols-[1fr_19rem] md:pt-14">
           <div className="md:pb-20">
-            <h1 className="max-w-lg text-[2.5rem] leading-[1.08] font-semibold tracking-tight text-balance md:text-[3.25rem]">
+            <h1 className="max-w-lg text-[2.6rem] leading-[1.04] font-extrabold tracking-[-0.035em] text-balance md:text-[3.6rem]">
               Pay friends, split bills and recharge your phone
             </h1>
-            <p className="mt-4 max-w-md text-xl">RuuPay is a practice wallet. You get ₹25,000 of play money and need no bank account.</p>
+            <p className="mt-4 max-w-sm text-xl leading-normal">A payment app you can try without real money. Every new account gets ₹25,000 to play with.</p>
             <Button asChild size="lg" className="mt-6">
               <Link href={signedIn ? '/dashboard' : '/register'}>{signedIn ? 'Open my wallet' : 'Create a free account'}</Link>
             </Button>
@@ -76,7 +76,7 @@ export default async function Home() {
         <ul className="grid gap-x-10 gap-y-14 py-14 md:grid-cols-3 md:py-20">
           {PARTS.map(({ picture, alt, title, text }) => (
             <li key={picture}>
-              <h2 className="text-2xl font-semibold">{title}</h2>
+              <h2 className="text-2xl font-bold">{title}</h2>
               <p className="mt-1 mb-6 text-lg text-muted md:min-h-27">{text}</p>
               <Phone name={picture} alt={alt} className="max-w-72" />
             </li>
@@ -84,7 +84,7 @@ export default async function Home() {
         </ul>
 
         <section className="border-t border-line py-14 md:grid md:grid-cols-[16rem_1fr] md:py-16">
-          <h2 className="mb-6 text-2xl font-semibold">Questions</h2>
+          <h2 className="mb-6 text-2xl font-bold">Questions</h2>
           <dl className="grid max-w-xl gap-6 text-lg">
             {QUESTIONS.map(({ title, text }) => (
               <div key={title}>
