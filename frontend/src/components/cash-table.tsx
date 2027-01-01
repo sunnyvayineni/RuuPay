@@ -35,7 +35,7 @@ export function CashTable() {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <div className="relative aspect-[5/4] overflow-hidden rounded-xl bg-ink">
+      <div className="relative aspect-[5/4] overflow-hidden rounded-xl bg-night dark:bg-page">
         {notes.map((value, index) => {
           const [x, y, turn] = SPOTS[index];
           return (
@@ -53,7 +53,11 @@ export function CashTable() {
           );
         })}
         <p role="status" className="absolute inset-0 grid place-items-center p-8 text-center text-2xl font-bold text-white">
-          {sent ? <span className="animate-[pop_0.4s_0.6s_ease-out_both]">₹{total.toLocaleString('en-IN')} is with Asha</span> : !notes.length && 'Tap the notes below'}
+          {sent ? (
+            <span className="animate-[pop_0.4s_0.6s_ease-out_both]">₹{total.toLocaleString('en-IN')} is with Asha</span>
+          ) : (
+            !notes.length && 'Tap the notes below'
+          )}
         </p>
       </div>
       <div className="mt-4 grid grid-cols-4 gap-2.5">

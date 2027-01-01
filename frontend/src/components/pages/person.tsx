@@ -1,19 +1,18 @@
 'use client';
 
-import { Check, Clock, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { usePay } from '@/components/pay-dialog';
+import { payTo, usePay } from '@/components/pay-dialog';
 import { Receipt } from '@/components/receipt';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Avatar, ErrorNote, Skeleton } from '@/components/ui/misc';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { api, messageOf, wasRefused } from '@/lib/api';
+import { messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { money, parseAmount, when } from '@/lib/format';
-import { usePayments, usePerson, useProfile, useSendMoney } from '@/lib/hooks';
-import type { Payment } from '@/lib/types';
+import { useAsk, usePayments, usePerson, useProfile } from '@/lib/hooks';
+import type { Payment, Person } from '@/lib/types';
 
 /** All payments with one person, like a conversation */
 export function PersonPage({ id }: { id: number }) {
@@ -22,7 +21,7 @@ export function PersonPage({ id }: { id: number }) {
   const { data: payments } = usePayments();
   const [open, setOpen] = useState<Payment | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  const shared = payments?.filter((payment) => payment.senderUserId === id || payment.recipientUserId === id).toReversed();
+  const shared = payments?.filter((payment) => payment.senderId === id || payment.recipientId === id).toReversed();
   const count = shared?.length;
 
   useEffect(() => {
@@ -45,21 +44,25 @@ export function PersonPage({ id }: { id: number }) {
       <ol className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
         {!shared.length && <li className="m-auto text-center text-muted">No payments with {person.fullName} yet.</li>}
         {shared.map((payment) => {
-          const sent = payment.senderUserId === me.id;
-          const Icon = payment.status === 'PENDING' ? Clock : payment.status === 'FAILED' ? X : Check;
+          const sent = payment.senderId === me.id;
+          const failed = payment.status === 'FAILED';
+          const Icon = failed ? X : Check;
           return (
-            <li key={payment.transactionRef} className={cn('max-w-[80%] min-w-52', sent && 'self-end')}>
+            <li key={payment.reference} className={cn('max-w-[80%] min-w-52', sent && 'self-end')}>
               <button
                 type="button"
                 onClick={() => setOpen(payment)}
-                className={cn('block w-full rounded-xl p-4 text-left transition-colors', sent ? 'rounded-br-sm bg-haldi-soft hover:bg-haldi/35' : 'rounded-bl-sm bg-soft hover:bg-line')}
+                className={cn(
+                  'block w-full rounded-xl p-4 text-left transition-colors',
+                  sent ? 'rounded-br-sm bg-haldi-soft hover:bg-haldi/35' : 'rounded-bl-sm bg-soft hover:bg-line'
+                )}
               >
                 <span className="block text-muted">{sent ? 'You paid' : `${person.fullName.split(' ')[0]} paid you`}</span>
                 <span className="wide block text-3xl font-bold tabular-nums">{money(payment.amount)}</span>
-                {payment.description && <span className="mt-1 block">{payment.description}</span>}
+                {payment.note && <span className="mt-1 block">{payment.note}</span>}
                 <span className="mt-1.5 flex items-center gap-1.5 text-muted">
                   <Icon className="size-4" />
-                  {payment.status === 'PENDING' ? 'Waiting' : payment.status === 'FAILED' ? 'Not paid' : 'Paid'}, {when(payment.createdAt)}
+                  {failed ? 'Not paid' : 'Paid'}, {when(payment.createdAt)}
                 </span>
               </button>
             </li>
@@ -74,55 +77,46 @@ export function PersonPage({ id }: { id: number }) {
   );
 }
 
-function PayOrAsk({ person }: { person: NonNullable<ReturnType<typeof usePerson>['data']> }) {
-  const client = useQueryClient();
-  const send = useSendMoney();
+function PayOrAsk({ person }: { person: Person }) {
+  const ask = useAsk();
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
   const openPayment = usePay();
-  const key = useRef('');
   const amount = parseAmount(amountText);
   const clear = () => {
     setAmountText('');
     setNote('');
   };
-  const ask = useMutation({
-    mutationFn: () => api('transactions/requests', { body: { payerUserId: person.id, amount, note: note.trim() || null } }),
-    onSuccess: () => {
-      client.invalidateQueries({ queryKey: ['requests'] });
-      toast.success(`${person.fullName} was asked for ${money(amount!)}`);
-      clear();
-    },
-    onError: (error) => toast.error(messageOf(error)),
-  });
 
-  function pay() {
-    key.current = crypto.randomUUID();
-    const order = {
-      name: person.fullName,
-      detail: `${person.payId}@ruupay`,
-      amount: amount!,
-      note: note.trim(),
-      pay: (pin: string) =>
-        send.mutateAsync({ recipient: person, amount: amount!, note: note.trim(), idempotencyKey: key.current, pin }).catch((error) => {
-          if (wasRefused(error)) key.current = crypto.randomUUID();
-          throw error;
-        }),
-    };
-    openPayment(order, (paid) => paid && clear());
-  }
+  const askNow = () =>
+    ask.mutate(
+      { shares: [{ person: person.id, amount: amount! }], note: note.trim() },
+      {
+        onSuccess: () => {
+          toast.success(`${person.fullName} was asked for ${money(amount!)}`);
+          clear();
+        },
+        onError: (error) => toast.error(messageOf(error)),
+      }
+    );
 
   return (
     <div className="grid gap-3 border-t border-line p-4">
       <div className="grid grid-cols-[2fr_3fr] gap-3">
-        <Field label="Amount" placeholder="₹ 0" inputMode="decimal" value={amountText} onChange={(event) => setAmountText(event.target.value.replace(/[^\d.,]/g, ''))} />
+        <Field
+          label="Amount"
+          placeholder="₹ 0"
+          inputMode="decimal"
+          value={amountText}
+          onChange={(event) => setAmountText(event.target.value.replace(/[^\d.,]/g, ''))}
+        />
         <Field label="Note" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
       </div>
       <div className="flex gap-3">
-        <Button look="outline" className="flex-1" disabled={!amount} busy={ask.isPending} onClick={() => ask.mutate()}>
+        <Button look="outline" className="flex-1" disabled={!amount} busy={ask.isPending} onClick={askNow}>
           Ask
         </Button>
-        <Button className="flex-1" disabled={!amount} onClick={pay}>
+        <Button className="flex-1" disabled={!amount} onClick={() => openPayment(payTo(person, amount!, note.trim()), (paid) => paid && clear())}>
           Pay
         </Button>
       </div>

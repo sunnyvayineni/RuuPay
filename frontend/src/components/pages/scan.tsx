@@ -20,7 +20,10 @@ export function ScanPage({ start }: { start: View }) {
   const [view, setView] = useState<View>(start);
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title={view === 'scan' ? 'Scan and pay' : 'My code'} text={view === 'scan' ? 'Point the camera at a RuuPay code.' : 'Others scan it to pay you.'}>
+      <PageTitle
+        title={view === 'scan' ? 'Scan and pay' : 'My code'}
+        text={view === 'scan' ? 'Point the camera at a RuuPay code.' : 'Others scan it to pay you.'}
+      >
         <Choice label="Scan or show a code" value={view} onValue={setView} options={{ scan: 'Scan', code: 'My code' }} />
       </PageTitle>
       {view === 'scan' ? <Scanner /> : <MyCode />}
@@ -105,7 +108,7 @@ function Scanner() {
 
   return (
     <div className="grid gap-4">
-      <div className="relative aspect-square overflow-hidden rounded-xl bg-ink">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-night">
         <video ref={video} muted playsInline aria-label="Camera" className="size-full object-cover" />
         {camera === 'on' ? (
           <div aria-hidden className="absolute inset-[16%] rounded-xl shadow-[0_0_0_100vmax_rgb(28_31_79/0.55)] outline-4 outline-haldi" />
@@ -146,15 +149,32 @@ function MyCode() {
     <div className="grid gap-6">
       <section className="text-center">
         <p className="text-2xl font-bold">{me.fullName}</p>
-        <button type="button" onClick={copy} className="mt-0.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-lg text-muted hover:bg-soft hover:text-ink">
+        <button
+          type="button"
+          onClick={copy}
+          className="mt-0.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-lg text-muted hover:bg-soft hover:text-ink"
+        >
           {payId} <Copy className="size-4" />
         </button>
         <div data-testid="qr" data-link={link} className="mx-auto mt-4 w-fit rounded-xl border-[0.75rem] border-haldi bg-white p-4">
-          <QRCodeSVG value={link} size={232} level="Q" fgColor="#1c1f4f" title={`Code to pay ${me.fullName}`} imageSettings={{ src: '/icon.svg', width: 44, height: 44, excavate: true }} />
+          <QRCodeSVG
+            value={link}
+            size={232}
+            level="Q"
+            fgColor="#1c1f4f"
+            title={`Code to pay ${me.fullName}`}
+            imageSettings={{ src: '/icon.svg', width: 44, height: 44, excavate: true }}
+          />
         </div>
         <p className="mt-3 h-7 text-xl font-bold tabular-nums">{amount ? `Asks for ${money(amount)}` : ''}</p>
       </section>
-      <Field label="Ask for a fixed amount" placeholder="Optional" inputMode="decimal" value={amountText} onChange={(event) => setAmountText(event.target.value.replace(/[^\d.,]/g, ''))} />
+      <Field
+        label="Ask for a fixed amount"
+        placeholder="Optional"
+        inputMode="decimal"
+        value={amountText}
+        onChange={(event) => setAmountText(event.target.value.replace(/[^\d.,]/g, ''))}
+      />
       <Button size="lg" onClick={() => share(`Pay ${me.fullName} with RuuPay${amount ? `: ${money(amount)}` : ''}`, link)}>
         <Share2 /> Share link
       </Button>

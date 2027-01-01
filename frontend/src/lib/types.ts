@@ -1,63 +1,36 @@
-export type Profile = {
-  id: number;
-  username: string;
-  email: string;
-  fullName: string;
-  phone: string | null;
-  payId: string;
-  paymentPinSet: boolean | null;
-  twoFactorEnabled: boolean | null;
-  createdAt: string;
-};
+export type Person = { id: number; fullName: string; payId: string };
 
-export type Person = Pick<Profile, 'id' | 'username' | 'fullName' | 'payId'>;
+export type Profile = Person & { email: string; phone: string | null; signInCode: boolean; recoveryCode: boolean };
 
 export type BillerKind = 'MOBILE' | 'ELECTRICITY' | 'WATER' | 'GAS' | 'INTERNET' | 'TV';
 
 export type Biller = Person & { billerKind: BillerKind };
 
-export type Wallet = {
-  id: number;
-  accountNumber: string;
-  balance: number;
-  currency: string;
-  status: string;
-};
+export type Wallet = { balance: number; paidToday: number; dailyLimit: number };
 
 export type LedgerEntry = {
-  id: number;
-  entryId: string;
-  walletId: number;
-  transactionRef: string;
-  entryType: 'CREDIT' | 'DEBIT';
+  no: number;
+  reference: string;
+  kind: 'CREDIT' | 'DEBIT';
   amount: number;
-  balanceBefore: number;
-  balanceAfter: number;
-  description: string | null;
-  checksumHash: string;
-  timestamp: string;
-};
-
-export type Payment = {
-  id: number;
-  transactionRef: string;
-  senderUserId: number;
-  senderName: string;
-  recipientUserId: number;
-  recipientName: string;
-  amount: number;
-  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'REVERSED';
-  description: string | null;
-  failureReason: string | null;
+  /** After this entry */
+  balance: number;
+  note: string | null;
+  hash: string;
   createdAt: string;
 };
 
-export type WalletChange = {
-  type: 'CREDIT' | 'DEBIT';
-  amount: number;
-  balance: number;
+export type Payment = {
   reference: string;
-  description: string | null;
+  senderId: number;
+  senderName: string;
+  recipientId: number;
+  recipientName: string;
+  amount: number;
+  note: string | null;
+  status: 'COMPLETED' | 'FAILED';
+  failureReason: string | null;
+  createdAt: string;
 };
 
 export type MoneyRequest = {
@@ -68,10 +41,19 @@ export type MoneyRequest = {
   payerName: string;
   amount: number;
   note: string | null;
-  status: 'OPEN' | 'PAYING' | 'PAID' | 'DECLINED' | 'CANCELLED';
+  status: 'OPEN' | 'PAID' | 'DECLINED' | 'CANCELLED';
   createdAt: string;
 };
 
-export type Notice = { type: 'REQUESTED' | 'DECLINED' | 'CANCELLED'; name: string; amount: number };
+export type Notice = {
+  id: number;
+  kind: 'RECEIVED' | 'REQUESTED' | 'DECLINED' | 'SIGNED_IN' | 'PASSWORD_CHANGED' | 'PIN_CHANGED';
+  /** A person or a device */
+  name: string;
+  amount: number | null;
+  note: string | null;
+  createdAt: string;
+  unread: boolean;
+};
 
-export type LoginAnswer = { twoFactorRequired: boolean; challengeToken: string | null };
+export type Session = { id: number; device: string; createdAt: string; lastUsedAt: string; current: boolean };

@@ -9,7 +9,7 @@ export function BalanceChart({ newestFirst }: { newestFirst: LedgerEntry[] }) {
   const points = newestFirst
     .slice(0, 30)
     .toReversed()
-    .map((entry, index) => ({ index, balance: entry.balanceAfter, date: entry.timestamp }));
+    .map((entry, index) => ({ index, balance: entry.balance, date: entry.createdAt }));
   const oneDay = points.length > 0 && new Date(points[0].date).toDateString() === new Date(points[points.length - 1].date).toDateString();
   const label = (index: number) => (points[index] ? (oneDay ? shortTime : shortDate)(points[index].date) : '');
 
@@ -19,7 +19,15 @@ export function BalanceChart({ newestFirst }: { newestFirst: LedgerEntry[] }) {
         <AreaChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--color-line)" />
           <XAxis dataKey="index" tickFormatter={label} tickLine={false} axisLine={false} minTickGap={48} tick={{ fontSize: 14, fill: 'var(--color-muted)' }} />
-          <YAxis domain={['auto', 'auto']} tickFormatter={shortMoney} width={72} tickLine={false} axisLine={false} tickCount={4} tick={{ fontSize: 14, fill: 'var(--color-muted)' }} />
+          <YAxis
+            domain={['auto', 'auto']}
+            tickFormatter={shortMoney}
+            width={72}
+            tickLine={false}
+            axisLine={false}
+            tickCount={4}
+            tick={{ fontSize: 14, fill: 'var(--color-muted)' }}
+          />
           <Tooltip
             cursor={{ stroke: 'var(--color-muted)', strokeDasharray: '3 3' }}
             content={({ active, payload }) =>
@@ -31,7 +39,16 @@ export function BalanceChart({ newestFirst }: { newestFirst: LedgerEntry[] }) {
               ) : null
             }
           />
-          <Area type="stepAfter" dataKey="balance" stroke="var(--color-brand)" strokeWidth={2.5} fill="var(--color-haldi-soft)" fillOpacity={1} isAnimationActive={false} activeDot={{ r: 4 }} />
+          <Area
+            type="stepAfter"
+            dataKey="balance"
+            stroke="var(--color-brand)"
+            strokeWidth={2.5}
+            fill="var(--color-haldi-soft)"
+            fillOpacity={1}
+            isAnimationActive={false}
+            activeDot={{ r: 4 }}
+          />
         </AreaChart>
       </ResponsiveContainer>
     </div>
