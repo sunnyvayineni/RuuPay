@@ -28,7 +28,7 @@ function download(entries: LedgerEntry[], payments: Payment[]) {
   });
   const lines = [['Time', 'What', 'Note', 'Type', 'Amount', 'Balance', 'Reference', 'Fingerprint'], ...rows].map((row) => row.map(cell).join(','));
   const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
-  const link = Object.assign(document.createElement('a'), { href: url, download: 'rupeepay-ledger.csv' });
+  const link = Object.assign(document.createElement('a'), { href: url, download: 'ruupay-ledger.csv' });
   link.click();
   URL.revokeObjectURL(url);
 }

@@ -11,12 +11,12 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.rupeepay</groupId>
-    <artifactId>rupeepay-parent</artifactId>
+    <groupId>com.ruupay</groupId>
+    <artifactId>ruupay-parent</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
-    <name>rupeepay-parent</name>
-    <description>RupeePay Fault-Tolerant Digital Wallet and Financial Ledger Parent</description>
+    <name>ruupay-parent</name>
+    <description>RuuPay Fault-Tolerant Digital Wallet and Financial Ledger Parent</description>
 
     <modules>
         <module>eureka-server</module>

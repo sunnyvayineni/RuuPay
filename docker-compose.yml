@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: rupeepay-postgres
+    container_name: ruupay-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
@@ -9,7 +9,7 @@ services:
       - "127.0.0.1:5433:5432" # only this computer
     volumes:
       - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
-      - rupeepay_pg_data:/var/lib/postgresql/data
+      - ruupay_pg_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
       interval: 5s
@@ -17,4 +17,4 @@ services:
       retries: 10
 
 volumes:
-  rupeepay_pg_data:
+  ruupay_pg_data:

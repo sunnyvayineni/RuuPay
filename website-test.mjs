@@ -99,12 +99,12 @@ try {
   await shows(dev, '₹24,799.25');
   console.log('ok  signing in again with password and PIN');
 
-  const [cookie] = (await dev.context().cookies()).filter((c) => c.name === 'rupeepay_session');
+  const [cookie] = (await dev.context().cookies()).filter((c) => c.name === 'ruupay_session');
   assert.ok(cookie.httpOnly && cookie.sameSite === 'Strict');
   assert.equal(await dev.evaluate(() => document.cookie + JSON.stringify(localStorage)), '{}');
   const foreign = await fetch(`${SITE}/api/wallets/deposit`, {
     method: 'POST',
-    headers: { Origin: 'https://example.com', Cookie: `rupeepay_session=${cookie.value}` },
+    headers: { Origin: 'https://example.com', Cookie: `ruupay_session=${cookie.value}` },
     body: '{}',
   });
   assert.equal(foreign.status, 403);
