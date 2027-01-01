@@ -4,7 +4,6 @@ import { useRef, useState, type FormEvent } from 'react';
 import { KINDS, KIND_NAMES } from '@/components/biller-kinds';
 import { usePay } from '@/components/pay-dialog';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { AmountField, Field } from '@/components/ui/field';
 import { Avatar, ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
 import { wasRefused } from '@/lib/api';
@@ -17,9 +16,9 @@ export function BillsPage({ start }: { start: BillerKind }) {
   const [kind, setKind] = useState(start);
   return (
     <>
-      <PageTitle title="Recharge and bills" text="The companies here are invented. You pay them with play money." />
-      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[14rem_1fr]">
-        <div role="radiogroup" aria-label="What to pay" className="grid grid-cols-3 gap-2 md:grid-cols-1">
+      <PageTitle title="Recharge and bills" text="The companies are invented, and you pay with play money." />
+      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-8 lg:grid-cols-[15rem_minmax(0,32rem)]">
+        <div role="radiogroup" aria-label="What to pay" className="grid grid-cols-3 gap-1.5 lg:grid-cols-1">
           {KIND_NAMES.map((name) => {
             const { icon: Icon, name: title } = KINDS[name];
             return (
@@ -30,11 +29,11 @@ export function BillsPage({ start }: { start: BillerKind }) {
                 aria-checked={kind === name}
                 onClick={() => setKind(name)}
                 className={cn(
-                  'flex items-center gap-3 rounded-2xl border p-3 text-sm font-medium transition-colors max-md:flex-col max-md:gap-2',
-                  kind === name ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface hover:bg-soft'
+                  'flex items-center gap-3 rounded-lg px-4 py-3 text-lg font-medium transition-colors max-lg:flex-col max-lg:gap-1.5 max-lg:px-2 max-lg:text-base',
+                  kind === name ? 'bg-haldi font-semibold' : 'hover:bg-soft'
                 )}
               >
-                <Icon className="size-5" />
+                <Icon className="size-6" strokeWidth={1.9} />
                 {title}
               </button>
             );
@@ -85,12 +84,11 @@ function Bill({ kind }: { kind: BillerKind }) {
     });
   }
 
-  if (!biller) return <Skeleton className="h-96 rounded-card" />;
+  if (!biller) return <Skeleton className="h-96 rounded-lg" />;
   return (
-    <Card>
-      <form onSubmit={review} className="grid gap-5">
+    <form onSubmit={review} className="grid gap-7">
         <div role="radiogroup" aria-label="Company">
-          <p className="mb-1.5 text-sm font-medium">Company</p>
+          <p className="mb-1.5 font-medium">Company</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {choices.map((choice) => (
               <button
@@ -99,7 +97,7 @@ function Bill({ kind }: { kind: BillerKind }) {
                 role="radio"
                 aria-checked={choice === biller}
                 onClick={() => setBillerId(choice.id)}
-                className={cn('flex items-center gap-3 rounded-xl border p-2.5 text-left font-medium transition-colors', choice === biller ? 'border-brand bg-brand-soft/50' : 'border-line hover:bg-soft')}
+                className={cn('flex items-center gap-3 rounded-lg border-2 p-2.5 text-left text-lg font-semibold transition-colors', choice === biller ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/40')}
               >
                 <Avatar name={choice.fullName} />
                 {choice.fullName}
@@ -108,12 +106,11 @@ function Bill({ kind }: { kind: BillerKind }) {
           </div>
         </div>
         <Field label={numberName} hint={hint} inputMode="numeric" autoComplete={kind === 'MOBILE' ? 'tel-national' : 'off'} pattern={pattern} title={hint} required value={number} onChange={(event) => setNumber(event.target.value.replace(/\D/g, ''))} />
-        <AmountField value={amountText} onValue={setAmountText} quick={amounts} />
+        <AmountField value={amountText} onValue={setAmountText} plans={amounts.length ? amounts : undefined} />
         {problem && <ErrorNote>{problem}</ErrorNote>}
         <Button type="submit" size="lg">
           Continue
         </Button>
-      </form>
-    </Card>
+    </form>
   );
 }

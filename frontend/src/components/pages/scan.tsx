@@ -6,9 +6,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
-import { Avatar, ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
+import { ErrorNote, PageTitle, Skeleton } from '@/components/ui/misc';
 import { Choice } from '@/components/ui/tabs';
 import { money, parseAmount } from '@/lib/format';
 import { useProfile } from '@/lib/hooks';
@@ -21,7 +20,7 @@ export function ScanPage({ start }: { start: View }) {
   const [view, setView] = useState<View>(start);
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title={view === 'scan' ? 'Scan and pay' : 'My code'} text={view === 'scan' ? 'Point the camera at a RuuPay code.' : 'Let others scan it to pay you.'}>
+      <PageTitle title={view === 'scan' ? 'Scan and pay' : 'My code'} text={view === 'scan' ? 'Point the camera at a RuuPay code.' : 'Others scan it to pay you.'}>
         <Choice label="Scan or show a code" value={view} onValue={setView} options={{ scan: 'Scan', code: 'My code' }} />
       </PageTitle>
       {view === 'scan' ? <Scanner /> : <MyCode />}
@@ -106,12 +105,12 @@ function Scanner() {
 
   return (
     <div className="grid gap-4">
-      <div className="relative aspect-square overflow-hidden rounded-3xl bg-ink">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-ink">
         <video ref={video} muted playsInline aria-label="Camera" className="size-full object-cover" />
         {camera === 'on' ? (
-          <div aria-hidden className="absolute inset-[16%] rounded-3xl shadow-[0_0_0_100vmax_rgb(19_33_28/0.45)] outline-4 outline-white" />
+          <div aria-hidden className="absolute inset-[16%] rounded-xl shadow-[0_0_0_100vmax_rgb(28_31_79/0.55)] outline-4 outline-haldi" />
         ) : (
-          <p className="absolute inset-0 grid place-items-center p-10 text-center text-white/80">
+          <p className="absolute inset-0 grid place-items-center p-10 text-center text-lg text-white">
             {camera === 'starting' ? 'Starting the camera…' : 'The camera is off. Allow it in your browser, or choose a picture of the code.'}
           </p>
         )}
@@ -133,7 +132,7 @@ function MyCode() {
   const [origin, setOrigin] = useState('');
   useEffect(() => setOrigin(window.location.origin), []);
 
-  if (!me || !origin) return <Skeleton className="h-[30rem] rounded-card" />;
+  if (!me || !origin) return <Skeleton className="h-[30rem] rounded-lg" />;
   const amount = parseAmount(amountText);
   const link = paymentLink(origin, { payId: me.payId, amount: amount ? String(amount) : '', note: '' });
   const payId = `${me.payId}@ruupay`;
@@ -144,21 +143,18 @@ function MyCode() {
   }
 
   return (
-    <div className="grid gap-4">
-      <Card className="text-center">
-        <Avatar name={me.fullName} className="mx-auto size-14 text-lg" />
-        <p className="mt-3 text-lg font-semibold tracking-tight">{me.fullName}</p>
-        <button type="button" onClick={copy} className="mt-0.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-muted hover:bg-soft hover:text-ink">
-          {payId} <Copy className="size-3.5" />
+    <div className="grid gap-6">
+      <section className="text-center">
+        <p className="text-2xl font-bold">{me.fullName}</p>
+        <button type="button" onClick={copy} className="mt-0.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-lg text-muted hover:bg-soft hover:text-ink">
+          {payId} <Copy className="size-4" />
         </button>
-        <div data-testid="qr" data-link={link} className="mx-auto mt-4 w-fit rounded-2xl border border-line bg-white p-4">
-          <QRCodeSVG value={link} size={232} level="Q" fgColor="#13211c" title={`Code to pay ${me.fullName}`} imageSettings={{ src: '/icon.svg', width: 44, height: 44, excavate: true }} />
+        <div data-testid="qr" data-link={link} className="mx-auto mt-4 w-fit rounded-xl border-[0.75rem] border-haldi bg-white p-4">
+          <QRCodeSVG value={link} size={232} level="Q" fgColor="#1c1f4f" title={`Code to pay ${me.fullName}`} imageSettings={{ src: '/icon.svg', width: 44, height: 44, excavate: true }} />
         </div>
-        <p className="mt-4 h-6 font-semibold tabular-nums">{amount ? `Asks for ${money(amount)}` : ''}</p>
-      </Card>
-      <Card>
-        <Field label="Ask for a fixed amount" placeholder="Optional" inputMode="decimal" value={amountText} onChange={(event) => setAmountText(event.target.value.replace(/[^\d.,]/g, ''))} />
-      </Card>
+        <p className="mt-3 h-7 text-xl font-bold tabular-nums">{amount ? `Asks for ${money(amount)}` : ''}</p>
+      </section>
+      <Field label="Ask for a fixed amount" placeholder="Optional" inputMode="decimal" value={amountText} onChange={(event) => setAmountText(event.target.value.replace(/[^\d.,]/g, ''))} />
       <Button size="lg" onClick={() => share(`Pay ${me.fullName} with RuuPay${amount ? `: ${money(amount)}` : ''}`, link)}>
         <Share2 /> Share link
       </Button>

@@ -15,6 +15,16 @@ export function when(value: string) {
   return date.toDateString() === new Date().toDateString() ? `Today, ${time.format(date)}` : `${day.format(date)}, ${time.format(date)}`;
 }
 
+const longDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+
+export function dayName(value: string) {
+  const date = new Date(value);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  return date.toDateString() === yesterday.toDateString() ? 'Yesterday' : longDay.format(date);
+}
+
 /** The amount in a text field, or null if it is not a valid one. */
 export function parseAmount(text: string) {
   const plain = text.replaceAll(',', '').trim();

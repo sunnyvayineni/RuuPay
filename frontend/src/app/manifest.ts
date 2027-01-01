@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'A demo payment app with play money',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#f6f7f4',
-    theme_color: '#ffffff',
+    background_color: '#ffffff',
+    theme_color: '#ffc42e',
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
   };
 }
