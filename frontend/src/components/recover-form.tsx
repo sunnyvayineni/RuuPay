@@ -33,7 +33,7 @@ export function RecoverForm() {
   return (
     <AuthPage title="Set a new password" text="Enter the recovery code you saved from your profile." footer={<Link href="/login">Back to sign in</Link>}>
       <form onSubmit={submit} className="grid gap-5">
-        <Field label="Email or Pay ID" name="login" autoComplete="username" autoCapitalize="none" required />
+        <Field label="Email or Pay ID" name="login" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
         <Field
           label="Recovery code"
           name="code"

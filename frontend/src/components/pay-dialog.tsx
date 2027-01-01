@@ -1,9 +1,10 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { Check, LockKeyhole, Share2 } from 'lucide-react';
+import { LockKeyhole, Share2 } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, messageOf, wasRefused } from '@/lib/api';
+import { buzz } from '@/lib/feel';
 import { money } from '@/lib/format';
 import { useRefreshMoney, useWallet } from '@/lib/hooks';
 import type { Payment, Person } from '@/lib/types';
@@ -14,6 +15,8 @@ import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
 import { ErrorNote } from './ui/misc';
 import { share } from '@/lib/share';
+import { useLast } from '@/lib/use-last';
+import type { Problem } from './ui/field';
 
 export type Order = { id: number; name: string; detail: string; amount: number; path: string; body: Record<string, unknown> };
 
@@ -53,16 +56,20 @@ export function PayProvider({ children }: { children: ReactNode }) {
 }
 
 /** Asks for the PIN and pays */
-function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) {
+function PayDialog({ order: current, onClose }: { order: Order | null; onClose: Close }) {
+  const order = useLast(current);
   const { data: wallet } = useWallet();
   const refresh = useRefreshMoney();
   const [pin, setPin] = useState('');
+  const [problem, setProblem] = useState<Problem>(null);
   // The same key pays only once, so trying again after a lost connection is safe
   const key = useRef('');
   const payment = useMutation({
     mutationFn: (code: string) => api<Payment>(order!.path, { body: { ...order!.body, pin: code, key: key.current } }),
+    onSuccess: () => buzz(40),
     onError: (error) => {
       if (!wasRefused(error)) return;
+      buzz([30, 60, 30]);
       setPin('');
       key.current = crypto.randomUUID(); // after a clear no, the next try is a new payment
     },
@@ -71,22 +78,25 @@ function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) 
   const { reset } = payment;
 
   useEffect(() => {
-    if (!order) return;
+    if (!current) return;
     setPin('');
+    setProblem(null);
     reset();
     key.current = crypto.randomUUID();
-  }, [order, reset]);
+  }, [current, reset]);
 
   const close = () => !payment.isPending && onClose(payment.isSuccess);
   const unclear = payment.isError && !wasRefused(payment.error);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (pin.length === 4 && !payment.isPending) payment.mutate(pin);
+    if (payment.isPending) return;
+    if (pin.length < 4) return setProblem({ text: 'Enter all 4 digits.' });
+    payment.mutate(pin);
   }
 
   return (
-    <Dialog open={!!order} onOpenChange={(open) => !open && close()} title={payment.isSuccess ? 'Payment' : 'Pay'}>
+    <Dialog open={!!current} onOpenChange={(open) => !open && close()} title={payment.isSuccess ? 'Payment' : 'Pay'}>
       {order && payment.isSuccess && <Paid payment={payment.data} onClose={() => onClose(true)} />}
       {order && !payment.isSuccess && (
         <>
@@ -103,10 +113,13 @@ function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) 
               value={pin}
               onValue={(next) => {
                 setPin(next);
+                setProblem(null);
                 if (payment.isError) reset(); // the old message is about the old try
               }}
               autoFocus
               pad
+              problem={problem}
+              refused={payment.isError && !unclear}
             />
             {payment.isError && (
               <ErrorNote>
@@ -114,7 +127,7 @@ function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) 
                 {unclear && ' It’s safe to try again. You won’t be charged twice.'}
               </ErrorNote>
             )}
-            <Button type="submit" size="lg" disabled={pin.length < 4} busy={payment.isPending}>
+            <Button type="submit" size="lg" busy={payment.isPending}>
               {!payment.isPending && <LockKeyhole />}
               {unclear ? 'Try again' : `Pay ${money(order.amount)}`}
             </Button>
@@ -130,7 +143,9 @@ function Paid({ payment, onClose }: { payment: Payment; onClose: () => void }) {
   return (
     <div role="status" className="text-center">
       <span className="mx-auto grid size-16 animate-[pop_0.35s_ease-out] place-items-center rounded-full bg-haldi text-night">
-        <Check className="size-8" strokeWidth={2.75} />
+        <svg viewBox="0 0 24 24" aria-hidden className="size-9 fill-none stroke-current" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} strokeDasharray="1" className="animate-[draw_0.3s_0.2s_ease-out_backwards]" />
+        </svg>
       </span>
       <p className="mt-4 text-2xl font-semibold">{money(payment.amount)} sent</p>
       <p className="mx-auto mt-1 max-w-xs text-lg text-muted">Paid to {payment.recipientName}</p>

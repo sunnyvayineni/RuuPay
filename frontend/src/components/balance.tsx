@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { exactMoney } from '@/lib/format';
 import { useWallet } from '@/lib/hooks';
+import { useCounting } from '@/lib/use-counting';
 import { ErrorNote } from './ui/misc';
 
 const HIDDEN = 'ruupay-hide-balance';
@@ -26,7 +27,8 @@ export function Balance() {
     } catch {}
   }
 
-  const [rupees, paise] = wallet ? exactMoney(wallet.balance) : [];
+  const balance = useCounting(wallet?.balance);
+  const [rupees, paise] = balance === undefined ? [] : exactMoney(balance);
 
   return (
     <section>
@@ -44,9 +46,9 @@ export function Balance() {
           type="button"
           onClick={toggle}
           aria-label={hidden ? 'Show balance' : 'Hide balance'}
-          className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-ink/8"
+          className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/8 active:bg-ink/15"
         >
-          {hidden ? <Eye className="size-4.5" /> : <EyeOff className="size-4.5" />}
+          {hidden ? <Eye className="size-5" /> : <EyeOff className="size-5" />}
         </button>
       </div>
       {isError && !wallet && <ErrorNote>We can’t load your balance right now. Your money is safe, and we’ll keep trying.</ErrorNote>}

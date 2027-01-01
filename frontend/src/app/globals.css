@@ -1,10 +1,9 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/hanken-grotesk/wght.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-rupee), var(--font-text), ui-sans-serif, system-ui, sans-serif;
   /* Larger text is set tighter, so words keep their shape */
   --text-sm: 0.8125rem;
   --text-sm--line-height: 1.4;
@@ -36,6 +35,8 @@
   --color-ink: #1c1f4f;
   --color-muted: #5c6087;
   --color-line: #e4e6f0;
+  /* the border of everything people type into or choose, at least 3:1 */
+  --color-edge: #8084a8;
   --color-soft: #f4f5fa;
   /* the top of every page */
   --color-top: #ffc42e;
@@ -72,6 +73,7 @@
   --color-ink: #f1f2fc;
   --color-muted: #a9add2;
   --color-line: #2b2f5f;
+  --color-edge: #757ab0;
   --color-soft: #1b1e46;
   --color-top: #191c48;
   --color-brand: #ffc42e;
@@ -95,7 +97,22 @@
   background: var(--bleed);
 }
 
+/* For people who ask their device for more contrast */
+@media (prefers-contrast: more) {
+  :root {
+    --color-muted: var(--color-ink);
+    --color-line: var(--color-edge);
+    --color-edge: var(--color-ink);
+  }
+}
+
 @layer base {
+  html {
+    /* keeps what has the focus clear of the bars at the top and bottom */
+    scroll-padding: 5rem 0 6rem;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
   body {
     background: var(--color-page);
     color: var(--color-ink);
@@ -127,10 +144,57 @@
 
 @keyframes pop {
   from {
-    transform: scale(0.6);
+    scale: 0.6;
     opacity: 0;
   }
   70% {
-    transform: scale(1.08);
+    scale: 1.06;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes sheet-out {
+  to {
+    translate: 0 100%;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes vanish {
+  to {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }

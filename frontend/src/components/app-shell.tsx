@@ -57,11 +57,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh overflow-x-clip">
-      <header className="sticky top-0 z-20 bg-top print:hidden">
+      <a href="#content" className="fixed top-2 left-2 z-30 rounded-lg bg-brand px-4 py-2.5 font-semibold text-on-brand not-focus:sr-only">
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-20 bg-top pt-[env(safe-area-inset-top)] print:hidden">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-6">
           {/* On a phone: who I am on Home, and the way back everywhere else */}
           {isHome ? (
-            <Link href="/profile" aria-label="Profile" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
+            <Link href="/profile" aria-label="Profile" className="flex h-full min-w-0 flex-1 items-center gap-2.5 active:opacity-70 lg:hidden">
               <Avatar name={me?.fullName ?? ''} className="size-9 bg-surface text-ink dark:bg-brand-soft" />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate text-lg font-semibold">{me?.fullName}</span>
@@ -70,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           ) : (
             <div className="flex min-w-0 flex-1 items-center gap-1 lg:hidden">
-              <Link href="/dashboard" aria-label="Back to Home" className="-ml-2 grid size-10 place-items-center rounded-full active:bg-ink/8">
+              <Link href="/dashboard" aria-label="Back to Home" className="-ml-2.5 grid size-11 place-items-center rounded-full active:bg-ink/15">
                 <ArrowLeft className="size-5.5" />
               </Link>
               <p aria-hidden className="truncate text-xl font-semibold">
@@ -100,10 +103,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             href="/notices"
             aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
-            className="relative -mr-2 grid size-10 place-items-center rounded-full hover:bg-ink/8 lg:mr-0"
+            className="relative -mr-2.5 grid size-11 place-items-center rounded-full hover:bg-ink/8 active:bg-ink/15 lg:mr-0"
           >
             <Bell className="size-5.5" strokeWidth={1.9} />
-            <Count value={unread} className="absolute -top-0.5 -right-0.5" />
+            <Count value={unread} className="absolute top-0 right-0" />
           </Link>
           <Link href="/profile" aria-current={path === '/profile' ? 'page' : undefined} className="flex items-center gap-2 max-lg:hidden">
             <Avatar name={me?.fullName ?? ''} className="size-8 bg-surface text-sm text-ink dark:bg-brand-soft" />
@@ -113,7 +116,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ConnectionNote />
       </header>
 
-      <main className={cn('mx-auto w-full max-w-5xl px-4 pb-24 sm:px-6 sm:pt-6 lg:pb-12', !isHome && 'pt-2')}>{children}</main>
+      <main
+        id="content"
+        tabIndex={-1}
+        className={cn('mx-auto w-full max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none sm:px-6 sm:pt-6 lg:pb-12', !isHome && 'pt-2')}
+      >
+        {children}
+      </main>
 
       <nav
         aria-label="Pages"
@@ -125,7 +134,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             href={href}
             aria-current={path === href ? 'page' : undefined}
             className={cn(
-              'relative flex h-14 flex-col items-center justify-end gap-0.5 pb-1.5 text-[0.6875rem] text-muted',
+              'relative flex h-14 flex-col items-center justify-end gap-0.5 pb-1.5 text-[0.6875rem] text-muted transition-[scale] active:scale-90',
               path === href && 'font-semibold text-ink'
             )}
           >

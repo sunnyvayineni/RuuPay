@@ -57,7 +57,7 @@ The pictures of the start page are taken from the running app with `docs/picture
 
 ## Tests
 
-`tests/api.mjs` sends payments from many people at once, kills the server during 60 payments and checks that each one was made once. `tests/website.mjs` uses the website like real people in several browsers. Both run on every change, see [checks.yml](.github/workflows/checks.yml).
+`tests/api.mjs` sends payments from many people at once, kills the server during 60 payments and checks that each one was made once. `tests/website.mjs` uses the website like real people in several browsers, and checks on every page that text has enough contrast and that buttons are large enough for a finger ([rules.mjs](tests/rules.mjs)). Both run on every change, see [checks.yml](.github/workflows/checks.yml).
 
 To run them yourself with [Rust](https://rustup.rs), Node.js 22, Chrome and an empty PostgreSQL database:
 

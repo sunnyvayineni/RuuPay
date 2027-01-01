@@ -7,10 +7,17 @@ import { cn } from '@/lib/cn';
 import { SESSION_COOKIE } from '@/lib/session';
 
 /** A picture of the real app, taken by docs/pictures.mjs */
-function Phone({ name, alt, className }: { name: string; alt: string; className?: string }) {
+function Phone({ name, alt, first, className }: { name: string; alt: string; first?: boolean; className?: string }) {
   return (
     <div className={cn('overflow-hidden rounded-[1.9rem] border-[6px] border-night bg-night', className)}>
-      <img src={`/screens/${name}.webp`} alt={alt} width={780} height={1560} className="block h-auto w-full rounded-[1.4rem]" />
+      <img
+        src={`/screens/${name}.webp`}
+        alt={alt}
+        width={780}
+        height={1560}
+        {...(first ? { fetchPriority: 'high' } : { loading: 'lazy' })}
+        className="block h-auto w-full rounded-[1.4rem]"
+      />
     </div>
   );
 }
@@ -47,11 +54,11 @@ export default async function Home() {
   const signedIn = (await cookies()).has(SESSION_COOKIE);
   return (
     <div className="bg-surface">
-      <div className="bg-top">
+      <div className="bg-top pt-[env(safe-area-inset-top)]">
         <header className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
           <Logo />
           {!signedIn && (
-            <Link href="/login" className="text-lg font-medium underline-offset-4 hover:underline">
+            <Link href="/login" className="-mr-3 flex h-11 items-center px-3 text-lg font-medium underline-offset-4 hover:underline active:opacity-60">
               Sign in
             </Link>
           )}
@@ -67,7 +74,7 @@ export default async function Home() {
             </Button>
           </div>
           <div className="mt-10 h-96 overflow-hidden md:mt-0 md:h-auto md:max-h-[31rem]">
-            <Phone name="home" alt="The home page of RuuPay with balance, people and recent payments" className="mx-auto max-w-76" />
+            <Phone first name="home" alt="The home page of RuuPay with balance, people and recent payments" className="mx-auto max-w-76" />
           </div>
         </section>
       </div>
@@ -100,7 +107,7 @@ export default async function Home() {
         <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-x-10 gap-y-2 px-5 py-8 text-muted">
           <p>
             Made by Srivatsava Vayineni.{' '}
-            <a href="https://github.com/sunnyvayineni/RuuPay" className="text-ink underline underline-offset-4">
+            <a href="https://github.com/sunnyvayineni/RuuPay" className="py-3 text-ink underline underline-offset-4">
               See the code
             </a>
           </p>

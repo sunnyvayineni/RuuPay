@@ -6,16 +6,17 @@ import { Balance } from '@/components/balance';
 import { BalanceChart } from '@/components/balance-chart';
 import { Spending } from '@/components/spending';
 import { Button } from '@/components/ui/button';
-import { AmountField, Field } from '@/components/ui/field';
+import { AmountField, Field, type Problem } from '@/components/ui/field';
 import { ErrorNote, PageTitle } from '@/components/ui/misc';
 import { Section, SectionTitle } from '@/components/ui/section';
 import { Choice } from '@/components/ui/tabs';
 import { messageOf, wasRefused } from '@/lib/api';
 import { leftToday, money, parseAmount, shortMoney } from '@/lib/format';
 import { useLedger, useMoveMoney, useWallet } from '@/lib/hooks';
+import { useParam } from '@/lib/use-param';
 
 export function WalletPage() {
-  const [direction, setDirection] = useState<'add' | 'withdraw'>('add');
+  const [direction, setDirection] = useParam('do', ['add', 'withdraw'] as const);
   const { data: entries } = useLedger();
   const details = (
     <div className="grid grid-cols-1 gap-2 sm:gap-4">
@@ -69,13 +70,13 @@ function MoveMoney({ direction }: { direction: 'add' | 'withdraw' }) {
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
   const [key, setKey] = useState(() => crypto.randomUUID()); // a repeated request with it counts once
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem>(null);
   const adding = direction === 'add';
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const amount = parseAmount(amountText);
-    setProblem(amount ? null : 'Enter a valid amount, like 250 or 99.50.');
+    setProblem(amount ? null : { text: 'Enter a valid amount, like 250 or 99.50.' });
     if (!amount) return;
     move.mutate(
       { amount, note: note.trim(), key },
@@ -93,9 +94,24 @@ function MoveMoney({ direction }: { direction: 'add' | 'withdraw' }) {
 
   return (
     <form onSubmit={submit} className="mt-5 grid gap-5">
-      <AmountField value={amountText} onValue={setAmountText} />
-      <Field label="Note" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
-      {(problem || move.isError) && <ErrorNote>{problem ?? messageOf(move.error)}</ErrorNote>}
+      <AmountField
+        value={amountText}
+        onValue={(next) => {
+          setAmountText(next);
+          setProblem(null);
+        }}
+        problem={problem}
+      />
+      <Field
+        label="Note"
+        name="note"
+        autoComplete="off"
+        placeholder="Optional"
+        maxLength={140}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+      />
+      {move.isError && <ErrorNote>{messageOf(move.error)}</ErrorNote>}
       <Button type="submit" size="lg" busy={move.isPending}>
         {adding ? 'Add money' : 'Withdraw'}
       </Button>
