@@ -70,7 +70,7 @@ function useForm(path: string, { method = 'PUT', done, onDone }: { method?: 'PUT
 }
 
 function Details({ me }: { me: Profile }) {
-  const { submit, busy, error } = useForm('me', { done: 'Saved' });
+  const { submit, busy, error } = useForm('me', { done: 'Profile saved' });
   return (
     <Section>
       <div className="mb-4 flex items-center gap-3">
@@ -83,7 +83,7 @@ function Details({ me }: { me: Profile }) {
       <form onSubmit={submit} className="grid gap-5">
         <Field label="Full name" name="fullName" defaultValue={me.fullName} autoComplete="name" maxLength={80} required />
         <Field label="Phone" name="phone" type="tel" defaultValue={me.phone ?? ''} placeholder="Optional" autoComplete="tel" maxLength={20} />
-        <p className="text-muted">You sign in with {me.email} or your Pay ID.</p>
+        <p className="text-muted">Sign in with {me.email} or your Pay ID.</p>
         {error}
         <Button type="submit" busy={busy}>
           Save
@@ -98,8 +98,7 @@ function Look() {
   useEffect(() => choose(wantedTheme()), []);
   return (
     <Section>
-      <SectionTitle title="App" />
-      <p className="text-muted">Colors</p>
+      <SectionTitle title="Appearance" />
       <Choice
         label="Colors"
         value={theme}
@@ -123,7 +122,7 @@ function Setting({ name, text, state, onClick }: { name: string; text: string; s
         className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-3 px-4 py-3 text-left hover:bg-soft sm:-mx-5 sm:w-[calc(100%+2.5rem)] sm:px-5"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-lg leading-snug">{name}</span>
+          <span className="block text-lg leading-snug font-medium">{name}</span>
           <span className="block text-sm text-muted">{text}</span>
         </span>
         {state}
@@ -142,41 +141,36 @@ function Security({ me }: { me: Profile }) {
     <Section>
       <SectionTitle title="Security" />
       <ul className="-mb-3 divide-y divide-line">
-        <Setting name="Payment PIN" text="4 digits for every payment" onClick={() => setOpen('pin')} />
-        <Setting name="Change password" text="Signs out your other devices" onClick={() => setOpen('password')} />
+        <Setting name="Payment PIN" text="Asked every time you pay" onClick={() => setOpen('pin')} />
+        <Setting name="Change password" text="This also signs out your other devices" onClick={() => setOpen('password')} />
         <Setting
           name="Recovery code"
-          text="For when you forget your password"
-          state={<span className={me.recoveryCode ? 'text-good' : 'text-danger'}>{me.recoveryCode ? 'Ready' : 'Missing'}</span>}
+          text="Lets you in if you forget your password"
+          state={<span className={me.recoveryCode ? 'text-good' : 'text-danger'}>{me.recoveryCode ? 'Ready' : 'Not set'}</span>}
           onClick={() => setOpen('recovery')}
         />
         <Setting
           name="Sign-in code"
-          text="6 more digits after your password"
+          text="A 6-digit code after your password"
           state={<span className="text-muted">{me.signInCode ? 'On' : 'Off'}</span>}
           onClick={() => setOpen('code')}
         />
       </ul>
-      <Dialog open={open === 'pin'} onOpenChange={close} title="New payment PIN" text="Do not use your birth year.">
+      <Dialog open={open === 'pin'} onOpenChange={close} title="Change payment PIN" text="Avoid birthdays and easy numbers like 1234.">
         <SetPin onDone={close} />
       </Dialog>
-      <Dialog open={open === 'password'} onOpenChange={close} title="New password">
+      <Dialog open={open === 'password'} onOpenChange={close} title="Change password">
         <ChangePassword onDone={close} />
       </Dialog>
       <Dialog
         open={open === 'code'}
         onOpenChange={close}
-        title={me.signInCode ? 'Turn off the sign-in code' : 'Choose a sign-in code'}
-        text={me.signInCode ? undefined : 'You enter these 6 digits after your password.'}
+        title={me.signInCode ? 'Turn off sign-in code' : 'Set a sign-in code'}
+        text={me.signInCode ? undefined : 'You’ll enter it after your password.'}
       >
         <SignInCode isOn={me.signInCode} onDone={close} />
       </Dialog>
-      <Dialog
-        open={open === 'recovery'}
-        onOpenChange={close}
-        title="Recovery code"
-        text="Keep it somewhere safe and away from this device. We show it only once."
-      >
+      <Dialog open={open === 'recovery'} onOpenChange={close} title="Recovery code" text="You’ll see it only once. Write it down and keep it somewhere safe.">
         <RecoveryCode onDone={close} />
       </Dialog>
     </Section>
@@ -186,7 +180,7 @@ function Security({ me }: { me: Profile }) {
 const YourPassword = () => <PasswordField label="Your password" name="password" autoComplete="current-password" required />;
 
 function ChangePassword({ onDone }: { onDone: () => void }) {
-  const { submit, busy, error } = useForm('me/password', { done: 'Your password is changed', onDone });
+  const { submit, busy, error } = useForm('me/password', { done: 'Password changed', onDone });
   return (
     <form onSubmit={submit} className="grid gap-5">
       <YourPassword />
@@ -200,7 +194,7 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
 }
 
 function SignInCode({ isOn, onDone }: { isOn: boolean; onDone: () => void }) {
-  const { submit, busy, error } = useForm('me/code', { done: isOn ? 'Sign-in code turned off' : 'Sign-in code turned on', onDone });
+  const { submit, busy, error } = useForm('me/code', { done: isOn ? 'Sign-in code is off' : 'Sign-in code is on', onDone });
   return (
     <form onSubmit={submit} className="grid gap-5">
       {!isOn && (
@@ -274,13 +268,13 @@ function Devices() {
     mutationFn: () => api('me/other-sessions', { method: 'DELETE' }),
     onSuccess: () => {
       client.invalidateQueries({ queryKey: ['sessions'] });
-      toast.success('The other devices were signed out');
+      toast.success('Signed out of your other devices');
     },
     onError: (error) => toast.error(messageOf(error)),
   });
   return (
     <Section>
-      <SectionTitle title="Where you are signed in" />
+      <SectionTitle title="Your devices" />
       {!sessions ? (
         <Skeleton className="h-20" />
       ) : (
@@ -288,8 +282,8 @@ function Devices() {
           {sessions.map((session) => (
             <li key={session.id} className="flex items-center justify-between gap-4 py-3 first:pt-0">
               <div>
-                <p className="text-lg leading-snug">{session.device}</p>
-                <p className="text-sm text-muted">Signed in: {when(session.createdAt)}</p>
+                <p className="text-lg leading-snug font-medium">{session.device}</p>
+                <p className="text-sm text-muted">Signed in {when(session.createdAt).replace('Today', 'today')}</p>
               </div>
               {session.current && <Badge tone="good">This device</Badge>}
             </li>
@@ -298,7 +292,7 @@ function Devices() {
       )}
       {sessions && sessions.length > 1 && (
         <Button look="outline" size="sm" className="mt-3" busy={end.isPending} onClick={() => end.mutate()}>
-          Sign out the others
+          Sign out of other devices
         </Button>
       )}
     </Section>

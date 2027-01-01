@@ -53,8 +53,8 @@ export function IdleWatch() {
     <Dialog
       open={left !== null}
       onOpenChange={() => stay.current()}
-      title="Are you still there?"
-      text={`You will be signed out in ${left ?? 0} ${left === 1 ? 'second' : 'seconds'}.`}
+      title="Still there?"
+      text={`We’ll sign you out in ${left ?? 0} ${left === 1 ? 'second' : 'seconds'}.`}
     >
       <div className="flex gap-3">
         <Button look="outline" size="lg" className="flex-1" onClick={() => logout()}>

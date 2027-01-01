@@ -33,8 +33,8 @@ export function LoginForm({ next, idle }: { next: string; idle: boolean }) {
 
   return (
     <AuthPage
-      title={challenge ? 'Enter your code' : 'Welcome back'}
-      text={challenge ? 'Your account is protected with a 6-digit sign-in code.' : 'Sign in to your wallet.'}
+      title={challenge ? 'Enter your sign-in code' : 'Sign in to RuuPay'}
+      text={challenge ? 'This is the 6-digit code you set in your profile.' : undefined}
       footer={
         challenge ? (
           <button type="button" onClick={startAgain} className="font-medium text-brand underline underline-offset-4">
@@ -44,12 +44,12 @@ export function LoginForm({ next, idle }: { next: string; idle: boolean }) {
           <>
             New here? <Link href="/register">Create an account</Link>
             <br />
-            <Link href="/recover">Forgot your password?</Link>
+            <Link href="/recover">Forgot password?</Link>
           </>
         )
       }
     >
-      {idle && !challenge && <p className="mb-6 rounded-lg bg-haldi-soft px-4 py-3">You were signed out because nobody used RuuPay for a while.</p>}
+      {idle && !challenge && <p className="mb-6 rounded-lg bg-haldi-soft px-4 py-3">We signed you out after 30 minutes without activity.</p>}
       <form key={challenge ? 'code' : 'password'} onSubmit={submit} className="grid gap-5">
         {challenge ? (
           <Field

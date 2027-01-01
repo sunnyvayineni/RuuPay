@@ -29,7 +29,7 @@ export function PersonPage({ id }: { id: number }) {
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [count]);
 
-  if (isError) return <ErrorNote>This person was not found.</ErrorNote>;
+  if (isError) return <ErrorNote>We couldn’t find this person.</ErrorNote>;
   if (!person || !shared || !me) return <Skeleton className="h-96 rounded-lg" />;
 
   return (
@@ -91,7 +91,7 @@ function PayOrAsk({ person }: { person: Person }) {
       { shares: [{ person: person.id, amount: amount! }], note: note.trim() },
       {
         onSuccess: () => {
-          toast.success(`${person.fullName} was asked for ${money(amount!)}`);
+          toast.success(`Request sent to ${person.fullName}`);
           clear();
         },
         onError: (error) => toast.error(messageOf(error)),
@@ -112,7 +112,7 @@ function PayOrAsk({ person }: { person: Person }) {
       </div>
       <div className="flex gap-3">
         <Button look="outline" className="flex-1" disabled={!amount} busy={ask.isPending} onClick={askNow}>
-          Ask
+          Request
         </Button>
         <Button className="flex-1" disabled={!amount} onClick={() => openPayment(payTo(person, amount!, note.trim()), (paid) => paid && clear())}>
           Pay

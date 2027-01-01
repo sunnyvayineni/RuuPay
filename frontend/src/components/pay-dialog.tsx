@@ -111,14 +111,14 @@ function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) 
             {payment.isError && (
               <ErrorNote>
                 {messageOf(payment.error)}
-                {unclear && ' This payment is never made twice, so you can safely try again.'}
+                {unclear && ' It’s safe to try again. You won’t be charged twice.'}
               </ErrorNote>
             )}
             <Button type="submit" size="lg" disabled={pin.length < 4} busy={payment.isPending}>
               {!payment.isPending && <LockKeyhole />}
               {unclear ? 'Try again' : `Pay ${money(order.amount)}`}
             </Button>
-            {wallet && <p className="text-center text-muted">{money(wallet.balance)} in your wallet</p>}
+            {wallet && <p className="text-center text-muted">Wallet balance: {money(wallet.balance)}</p>}
           </form>
         </>
       )}
@@ -133,7 +133,7 @@ function Paid({ payment, onClose }: { payment: Payment; onClose: () => void }) {
         <Check className="size-8" strokeWidth={2.75} />
       </span>
       <p className="mt-4 text-2xl font-semibold">{money(payment.amount)} sent</p>
-      <p className="mx-auto mt-1 max-w-xs text-lg text-muted">{payment.recipientName} has the money now.</p>
+      <p className="mx-auto mt-1 max-w-xs text-lg text-muted">Paid to {payment.recipientName}</p>
       <p className="mt-3 text-sm break-all text-muted">{payment.reference}</p>
       <div className="mt-6 flex gap-3">
         <Button look="outline" size="lg" className="flex-1" onClick={() => share(receiptText(payment))}>

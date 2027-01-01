@@ -174,7 +174,7 @@ async fn move_money(State(app): State<App>, me: Me, Body(form): Body<Move>, kind
     let reference = format!("{prefix}-{}", valid_key(&form.key)?);
     let note = valid_note(form.note)?;
     if form.amount > MAX_MOVE {
-        return refused(format!("You can move at most {MAX_MOVE} at once."));
+        return refused(format!("You can move up to {MAX_MOVE} at a time."));
     }
     let mut tx = app.db.begin().await?;
     let mut wallets = lock(&mut tx, &[me.id]).await?;
@@ -190,7 +190,7 @@ async fn move_money(State(app): State<App>, me: Me, Body(form): Body<Move>, kind
         None => {}
     }
     if matches!(kind, Kind::Debit) && wallet.balance < form.amount {
-        return refused("There is not enough money in your wallet.");
+        return refused("You don’t have enough money in your wallet.");
     }
     book(&mut tx, wallet, kind, form.amount, &reference, note.as_deref()).await?;
     live::refresh(&mut tx, me.id).await?;
@@ -200,13 +200,13 @@ async fn move_money(State(app): State<App>, me: Me, Body(form): Body<Move>, kind
 
 pub fn valid_key(key: &str) -> Result<&str> {
     let fine = (8..=64).contains(&key.len()) && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    if fine { Ok(key) } else { refused("Please check what you entered.") }
+    if fine { Ok(key) } else { refused("Please check the details and try again.") }
 }
 
 pub fn valid_note(note: Option<String>) -> Result<Option<String>> {
     let note = note.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty());
     if note.as_ref().is_some_and(|text| text.chars().count() > 140) {
-        return refused("The note can have at most 140 characters.");
+        return refused("Keep the note to 140 characters or less.");
     }
     Ok(note)
 }

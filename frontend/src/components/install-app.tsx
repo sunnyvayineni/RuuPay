@@ -33,7 +33,7 @@ export function InstallApp() {
   if (way === 'installed') return null;
   return (
     <div className="mt-5">
-      <p className="text-muted">RuuPay on your home screen</p>
+      <p className="text-muted">Add RuuPay to your home screen</p>
       {way === 'button' ? (
         <Button
           look="outline"
@@ -44,13 +44,11 @@ export function InstallApp() {
             setWay(outcome === 'accepted' ? 'installed' : 'menu');
           }}
         >
-          <Smartphone /> Install the app
+          <Smartphone /> Install app
         </Button>
       ) : (
         <p>
-          {way === 'apple'
-            ? 'In Safari, tap the Share button and then “Add to Home Screen”.'
-            : 'Open the menu of your browser and choose “Install” or “Add to home screen”.'}
+          {way === 'apple' ? 'In Safari, tap Share, then “Add to Home Screen”.' : 'Open your browser menu and choose “Install app” or “Add to Home screen”.'}
         </p>
       )}
     </div>

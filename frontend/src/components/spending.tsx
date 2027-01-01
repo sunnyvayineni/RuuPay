@@ -41,7 +41,7 @@ export function Spending() {
 
   return (
     <Section>
-      <SectionTitle title="Your spending" />
+      <SectionTitle title="Spending" />
       <div className="grid grid-cols-6">
         {months.map((month, index) => (
           <button
@@ -65,7 +65,7 @@ export function Spending() {
         ))}
       </div>
       <p className="mt-3">
-        <span className="mr-1.5 text-2xl font-semibold tabular-nums">{money(total)}</span>in {longMonth.format(start)}
+        <span className="mr-1.5 text-2xl font-semibold tabular-nums">{money(total)}</span>spent in {longMonth.format(start)}
       </p>
       <dl className="mt-3 grid gap-3">
         {parts.map((part) => (
