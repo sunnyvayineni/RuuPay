@@ -38,7 +38,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
       signal: request.signal, // a closed page also closes its live connection
     });
   } catch {
-    return Response.json({ error: 'RuuPay cannot be reached right now. Please try again.' }, { status: 503 });
+    return Response.json({ error: 'We can’t reach RuuPay right now. Please try again.' }, { status: 503 });
   }
 
   if (answer.ok && GIVES_A_TOKEN.has(path.join('/'))) {

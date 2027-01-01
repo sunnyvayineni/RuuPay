@@ -12,7 +12,7 @@ pub enum AppError {
     Refused(String),
     SignedOut,
     NotFound,
-    /// Too many wrong tries. Contains the minutes to wait.
+    /// Too many wrong attempts. Contains the minutes to wait.
     Paused(i64),
     /// The result is unknown to the caller. Trying again with the same key is safe.
     Trouble(String),
@@ -38,11 +38,14 @@ impl IntoResponse for AppError {
             AppError::NotFound => (StatusCode::NOT_FOUND, "Not found".into()),
             AppError::Paused(minutes) => {
                 let unit = if minutes == 1 { "minute" } else { "minutes" };
-                (StatusCode::TOO_MANY_REQUESTS, format!("Too many wrong tries. Try again in {minutes} {unit}."))
+                (
+                    StatusCode::TOO_MANY_REQUESTS,
+                    format!("Too many wrong attempts. Try again in {minutes} {unit}."),
+                )
             }
             AppError::Trouble(detail) => {
                 tracing::error!("{detail}");
-                (StatusCode::SERVICE_UNAVAILABLE, "RuuPay has a problem right now. Please try again.".into())
+                (StatusCode::SERVICE_UNAVAILABLE, "Something went wrong on our side. Please try again.".into())
             }
         };
         (status, Json(json!({ "error": text }))).into_response()
@@ -57,6 +60,6 @@ pub struct Body<T>(pub T);
 impl From<JsonRejection> for AppError {
     fn from(rejection: JsonRejection) -> Self {
         tracing::debug!("{rejection}");
-        AppError::Refused("Please check what you entered.".into())
+        AppError::Refused("Please check the details and try again.".into())
     }
 }

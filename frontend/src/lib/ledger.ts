@@ -27,7 +27,7 @@ export function explain(entry: LedgerEntry, payments: Payment[] = []) {
   const note = entry.note ?? '';
   const payment = payments.find((p) => p.reference === entry.reference);
   if (payment) return { title: credit ? payment.senderName : payment.recipientName, note };
-  if (entry.reference === 'WELCOME') return { title: 'Welcome money', note: 'To try RuuPay' };
+  if (entry.reference === 'WELCOME') return { title: 'Welcome bonus', note: 'Play money to start with' };
   if (entry.reference.startsWith('TXN-')) return { title: credit ? 'Money received' : 'Money sent', note };
   return { title: credit ? 'Money added' : 'Money withdrawn', note };
 }

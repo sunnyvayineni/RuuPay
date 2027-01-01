@@ -1,4 +1,4 @@
-export const THEMES = { system: 'Automatic', light: 'Light', dark: 'Dark' } as const;
+export const THEMES = { system: 'System', light: 'Light', dark: 'Dark' } as const;
 export type Theme = keyof typeof THEMES;
 
 const KEY = 'ruupay-theme';

@@ -75,18 +75,18 @@ await open('/dashboard');
 await page.getByText('Recent payments').waitFor();
 await picture('home');
 await open('/ledger');
-await page.getByText('entries are intact').waitFor();
+await page.getByText('entries verified').waitFor();
 await picture('history');
 await open('/requests');
-await page.getByText('Ask or split a bill').scrollIntoViewIfNeeded();
+await page.getByText('Request or split a bill').scrollIntoViewIfNeeded();
 for (const name of ['bilal', 'dev']) {
   await page.getByLabel('From', { exact: true }).fill(`${name}@ruupay`);
   await page.getByRole('button', { name: `${name}@ruupay` }).click();
 }
 await page.getByLabel('Amount').fill('1800');
-await page.getByLabel('What is it for?').fill('Dinner on Saturday');
+await page.getByLabel('Note', { exact: true }).fill('Dinner on Saturday');
 await page.evaluate(() => document.activeElement.blur());
-await page.evaluate(() => scrollTo(0, [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Ask or split a bill').getBoundingClientRect().top + scrollY - 72));
+await page.evaluate(() => scrollTo(0, [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Request or split a bill').getBoundingClientRect().top + scrollY - 72));
 await picture('split');
 await open('/send?to=bilal&amount=250&note=Petrol');
 await page.getByRole('button', { name: 'Continue' }).click();

@@ -12,10 +12,10 @@ import { Section, SectionTitle } from '@/components/ui/section';
 import { useLedger, useMyPeople, usePayments, useProfile } from '@/lib/hooks';
 
 const ACTIONS = [
-  { href: '/scan', name: 'Scan a code', icon: ScanLine },
-  { href: '/send', name: 'Pay someone', icon: SendHorizontal },
-  { href: '/requests', name: 'Ask or split', icon: HandCoins },
-  { href: '/scan?show=code', name: 'My code', icon: QrCode },
+  { href: '/scan', name: 'Scan QR', icon: ScanLine },
+  { href: '/send', name: 'Pay', icon: SendHorizontal },
+  { href: '/requests', name: 'Request', icon: HandCoins },
+  { href: '/scan?show=code', name: 'My QR', icon: QrCode },
 ];
 
 const tile = 'flex flex-col items-center gap-1.5 rounded-lg py-2 text-center text-sm leading-tight hover:bg-soft';
@@ -89,7 +89,7 @@ export function DashboardPage() {
                 ))}
               </ul>
             ) : (
-              <Empty title="Nobody yet" text="People you pay or who pay you appear here." />
+              <Empty title="No one here yet" text="People you pay will show up here." />
             )}
           </Section>
 
@@ -115,7 +115,7 @@ export function DashboardPage() {
               <Link href="/profile" className="flex items-center gap-3 px-4 py-3 hover:bg-soft sm:rounded-lg sm:px-5">
                 <span className="min-w-0 flex-1">
                   <span className="block text-lg leading-snug">Save a recovery code</span>
-                  <span className="block text-sm text-muted">You need it if you forget your password.</span>
+                  <span className="block text-sm text-muted">You’ll need it if you forget your password.</span>
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-muted" />
               </Link>

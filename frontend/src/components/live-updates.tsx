@@ -65,7 +65,7 @@ export function ConnectionNote() {
   }, [live]);
   return (
     <div role="status" data-live={live}>
-      {late && <p className="bg-night px-4 py-1.5 text-center text-sm text-white">No connection to RuuPay. Trying again…</p>}
+      {late && <p className="bg-night px-4 py-1.5 text-center text-sm text-white">Can’t reach RuuPay. Reconnecting…</p>}
     </div>
   );
 }

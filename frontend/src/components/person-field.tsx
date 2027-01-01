@@ -23,7 +23,7 @@ export function PersonButton({ person, onClick }: { person: Person; onClick: () 
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-soft">
       <Avatar name={person.fullName} />
       <span className="min-w-0">
-        <span className="block truncate text-lg leading-snug">{person.fullName}</span>
+        <span className="block truncate text-lg leading-snug font-medium">{person.fullName}</span>
         <span className="block truncate text-sm text-muted">{person.payId}@ruupay</span>
       </span>
     </button>
@@ -35,7 +35,7 @@ export function ChosenPerson({ person, onChange }: { person: Person; onChange: (
     <div className="flex items-center gap-3 border-b border-line pb-4">
       <Avatar name={person.fullName} className="size-12 text-lg" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xl leading-snug font-medium">{person.fullName}</p>
+        <p className="truncate text-xl leading-snug font-semibold">{person.fullName}</p>
         <p className="truncate text-muted">{person.payId}@ruupay</p>
       </div>
       <button type="button" onClick={onChange} aria-label="Choose someone else" className="grid size-11 place-items-center rounded-lg hover:bg-ink/8">
@@ -97,7 +97,7 @@ export function PersonField({ label, person, onPerson, text, onText }: Props) {
             </li>
           ))}
           {!people?.length && (
-            <li className="p-3 text-muted">{isFetching || query !== text ? 'Searching…' : 'No one found. Check the spelling, or scan their code.'}</li>
+            <li className="p-3 text-muted">{isFetching || query !== text ? 'Searching…' : 'No match. Check the spelling or scan their QR code.'}</li>
           )}
         </ul>
       )}

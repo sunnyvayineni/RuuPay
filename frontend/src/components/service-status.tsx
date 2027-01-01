@@ -11,7 +11,7 @@ export function ServiceStatus() {
     retry: false,
     refetchInterval: 30_000,
   });
-  if (isError) return <p className="text-danger">RuuPay is not reachable right now.</p>;
+  if (isError) return <p className="text-danger">RuuPay is down right now. Please try again soon.</p>;
   if (!data) return <p>&nbsp;</p>;
   return (
     <p>
