@@ -33,7 +33,7 @@ export function PersonButton({ person, onClick }: { person: Person; onClick: () 
 export function ChosenPerson({ person, onChange }: { person: Person; onChange: () => void }) {
   return (
     <div className="flex items-center gap-3.5 rounded-lg bg-haldi-soft p-3">
-      <Avatar name={person.fullName} className="size-11 bg-white" />
+      <Avatar name={person.fullName} className="size-11" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-lg leading-snug font-semibold">{person.fullName}</p>
         <p className="truncate text-muted">{person.payId}@ruupay</p>

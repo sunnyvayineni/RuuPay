@@ -5,40 +5,29 @@ async function sha256(text: string) {
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+const paise = (rupees: number) => Math.round(rupees * 100);
+
 /**
- * Recalculates the hash chain in the browser (see LedgerHashService.java). Every hash contains the one
- * before it, so a changed entry breaks the chain. Returns the first broken entry, or null.
+ * Recalculates the hash chain in the browser (see `book` in wallet.rs). Every hash contains the one before it,
+ * so a changed entry breaks the chain. Returns the first broken entry, or null.
  */
-export async function findBrokenEntry(newestFirst: LedgerEntry[]) {
-  let previous = 'GENESIS';
-  for (const entry of newestFirst.toReversed()) {
-    const text = [
-      entry.entryId,
-      entry.walletId,
-      entry.transactionRef,
-      entry.entryType,
-      entry.amount.toFixed(4),
-      entry.balanceAfter.toFixed(4),
-      previous,
-    ].join(':');
-    if ((await sha256(text)) !== entry.checksumHash) return entry;
-    previous = entry.checksumHash;
+export async function findBrokenEntry(newestFirst: LedgerEntry[], userId: number) {
+  let previous = 'START';
+  for (const e of newestFirst.toReversed()) {
+    const text = [userId, e.no, e.reference, e.kind, paise(e.amount), paise(e.balance), Date.parse(e.createdAt), previous, e.note ?? ''].join(':');
+    if ((await sha256(text)) !== e.hash) return e;
+    previous = e.hash;
   }
   return null;
 }
 
 /** A title and a note that people understand, from an entry and the payment it belongs to */
 export function explain(entry: LedgerEntry, payments: Payment[] = []) {
-  const payment = payments.find((p) => p.transactionRef === entry.transactionRef);
-  const credit = entry.entryType === 'CREDIT';
-  if (payment) {
-    return {
-      title: credit ? payment.senderName : payment.recipientName,
-      note: payment.description ?? '',
-    };
-  }
-  if (entry.transactionRef.startsWith('INIT-')) return { title: 'Welcome money', note: 'To try RuuPay' };
-  if (entry.transactionRef.startsWith('ADJ-')) return { title: 'Correction by an admin', note: '' };
-  if (entry.transactionRef.startsWith('TXN-')) return { title: credit ? 'Money received' : 'Money sent', note: '' };
-  return { title: credit ? 'Money added' : 'Money withdrawn', note: entry.description ?? '' };
+  const credit = entry.kind === 'CREDIT';
+  const note = entry.note ?? '';
+  const payment = payments.find((p) => p.reference === entry.reference);
+  if (payment) return { title: credit ? payment.senderName : payment.recipientName, note };
+  if (entry.reference === 'WELCOME') return { title: 'Welcome money', note: 'To try RuuPay' };
+  if (entry.reference.startsWith('TXN-')) return { title: credit ? 'Money received' : 'Money sent', note };
+  return { title: credit ? 'Money added' : 'Money withdrawn', note };
 }

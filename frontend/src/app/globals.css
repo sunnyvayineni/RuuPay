@@ -1,21 +1,30 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/anek-latin/wdth.css';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme {
   --font-sans: 'Anek Latin Variable', ui-sans-serif, system-ui, sans-serif;
+  /* neel, the indigo of ink, and haldi, the yellow of turmeric. These two stay the same in the dark. */
+  --color-night: #1c1f4f;
+  --color-haldi: #ffc42e;
+
   --color-page: #ffffff;
   --color-surface: #ffffff;
-  /* neel: the indigo of text and buttons */
   --color-ink: #1c1f4f;
   --color-muted: #5c6087;
-  --color-line: #e2e4ef;
-  --color-soft: #f3f4f9;
+  --color-line: #e4e6f0;
+  --color-soft: #f4f5fa;
+  /* the top of every page */
+  --color-top: #ffc42e;
+  /* buttons, links and what is chosen */
   --color-brand: #2a2f8f;
   --color-brand-dark: #1c1f66;
   --color-brand-soft: #e9eaf8;
-  /* haldi: the turmeric yellow of the top of every page */
-  --color-haldi: #ffc42e;
-  --color-haldi-soft: #fff2cc;
+  --color-on-brand: #ffffff;
+  --color-strong: #1c1f4f;
+  --color-on-strong: #ffffff;
+  --color-haldi-soft: #fff4d6;
   --color-haldi-ink: #7a5200;
   --color-good: #0b7350;
   --color-good-soft: #dcf2e8;
@@ -26,6 +35,35 @@
   --color-note-100: #cdbcea;
   --color-note-200: #ffae45;
   --color-note-500: #c3cab4;
+  /* the same colors for faces, but paler */
+  --color-face-1: #bde8f6;
+  --color-face-2: #e0d5f3;
+  --color-face-3: #ffd6a0;
+  --color-face-4: #dbe0d1;
+  --color-face-5: #ffe59b;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page: #10122e;
+  --color-surface: #191c42;
+  --color-ink: #f1f2fc;
+  --color-muted: #a9add2;
+  --color-line: #2b2f5f;
+  --color-soft: #1b1e46;
+  --color-top: #191c48;
+  --color-brand: #ffc42e;
+  --color-brand-dark: #ffd567;
+  --color-brand-soft: #2d3063;
+  --color-on-brand: #1c1f4f;
+  --color-strong: #ffc42e;
+  --color-on-strong: #1c1f4f;
+  --color-haldi-soft: #262958;
+  --color-haldi-ink: #ffd567;
+  --color-good: #6bdcaf;
+  --color-good-soft: #143c3d;
+  --color-danger: #ffaba3;
+  --color-danger-soft: #47223f;
 }
 
 /* Amounts and headings use the wide cut of the same typeface */

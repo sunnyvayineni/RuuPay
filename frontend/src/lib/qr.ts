@@ -1,6 +1,6 @@
 export type Code = { payId: string; amount: string; note: string };
 
-const PAY_ID = /^[a-z0-9.]{3,64}$/;
+const PAY_ID = /^[a-z][a-z0-9.-]{2,29}$/;
 
 /** A QR code holds a link, so the camera app of any phone can open it too. */
 export function paymentLink(origin: string, { payId, amount, note }: Code) {

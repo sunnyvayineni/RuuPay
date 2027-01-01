@@ -21,17 +21,14 @@ export async function api<T>(path: string, options: { method?: 'POST' | 'PUT' | 
   const data = await response.json().catch(() => null);
   if (response.ok) return data as T;
 
-  if (response.status === 401) {
-    window.location.assign('/login');
-  }
-  const reason = data?.error && data.error !== 'Bad Request' ? data.error : null;
+  if (response.status === 401) window.location.assign('/login');
   throw new ApiError(
-    reason ?? (response.status >= 500 ? 'Something is not working right now. Please try again.' : 'Please check what you entered.'),
+    data?.error ?? (response.status >= 500 ? 'Something is not working right now. Please try again.' : 'Please check what you entered.'),
     response.status
   );
 }
 
 /** After a clear no, the next try is a new request. Otherwise the first one may have worked. */
-export const wasRefused = (error: unknown) => error instanceof ApiError && error.status === 400;
+export const wasRefused = (error: unknown) => error instanceof ApiError && error.status >= 400 && error.status < 500;
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.');

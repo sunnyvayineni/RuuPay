@@ -2,11 +2,11 @@ import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
 import { SESSION_COOKIE, sessionCookie } from '@/lib/session';
 
-const GATEWAY = (process.env.GATEWAY_URL ?? 'http://localhost:9080').replace(/\/+$/, '');
-const GIVES_A_TOKEN = new Set(['auth/login', 'auth/register', 'auth/2fa/verify']);
+const SERVER = (process.env.BACKEND_URL ?? 'http://localhost:9080').replace(/\/+$/, '');
+const GIVES_A_TOKEN = new Set(['auth/login', 'auth/register', 'auth/code']);
 
 /**
- * Passes requests on to the API gateway. The login token stays in an HttpOnly cookie, so no script
+ * Passes requests on to the Rust server. The login token stays in an HttpOnly cookie, so no script
  * in the browser can read it. Only this server sees it and adds it to the request.
  */
 async function forward(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -22,16 +22,15 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
   }
 
   const jar = await cookies();
-  const isPublic = path.at(-1) === 'count'; // works without a login, so an old one must not get in the way
-  const token = isPublic ? undefined : jar.get(SESSION_COOKIE)?.value;
-  const headers = new Headers({ Accept: request.headers.get('accept') ?? '*/*' });
+  const token = jar.get(SESSION_COOKIE)?.value;
+  const headers = new Headers({ 'User-Agent': request.headers.get('user-agent') ?? '' });
   if (token) headers.set('Authorization', `Bearer ${token}`);
   const hasBody = request.method !== 'GET' && request.method !== 'DELETE';
   if (hasBody) headers.set('Content-Type', 'application/json');
 
   let answer: Response;
   try {
-    answer = await fetch(`${GATEWAY}/api/${path.map(encodeURIComponent).join('/')}${request.nextUrl.search}`, {
+    answer = await fetch(`${SERVER}/api/${path.map(encodeURIComponent).join('/')}${request.nextUrl.search}`, {
       method: request.method,
       headers,
       body: hasBody ? await request.text() : undefined,
@@ -47,7 +46,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
     if (newToken) jar.set(sessionCookie(newToken, request));
     return Response.json(rest);
   }
-  if (answer.status === 401 && token) {
+  if ((answer.status === 401 || path.join('/') === 'auth/logout') && token) {
     jar.delete(SESSION_COOKIE);
   }
 

@@ -11,6 +11,6 @@ export function sessionCookie(token: string, request: NextRequest) {
     sameSite: 'strict' as const,
     secure: protocol.startsWith('https'),
     path: '/',
-    maxAge: 24 * 60 * 60, // as long as the token itself
+    maxAge: 7 * 24 * 60 * 60, // as long as the server knows it
   };
 }

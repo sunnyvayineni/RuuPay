@@ -1,47 +1,10 @@
-# Compiled Class and Build Artifacts
-**/target/
-*.class
-*.jar
-*.war
-*.ear
-*.zip
-*.tar.gz
-*.rar
-
-# Node / Frontend Build
-**/node_modules/
-**/dist/
-**/dist-ssr/
-*.local
-
-# Logs and Runtime Files
+target/
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
 *.log
-logs/
-*.pid
-.eureka.pid
-.gateway.pid
-.user.pid
-.wallet.pid
-.transaction.pid
-.frontend.pid
-
-# OS & IDE Files
+.env*
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
 .idea/
-*.iml
 .vscode/
-.settings/
-.classpath
-.project
-
-# Docker local data
-postgres-data/
-
-# Secrets
-.env

@@ -4,53 +4,73 @@ import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Balance } from '@/components/balance';
 import { BalanceChart } from '@/components/balance-chart';
+import { Spending } from '@/components/spending';
 import { Button } from '@/components/ui/button';
 import { AmountField, Field } from '@/components/ui/field';
 import { ErrorNote, PageTitle } from '@/components/ui/misc';
 import { Section, SectionTitle } from '@/components/ui/section';
 import { Choice } from '@/components/ui/tabs';
 import { messageOf, wasRefused } from '@/lib/api';
-import { money, parseAmount } from '@/lib/format';
-import { useLedger, useMoveMoney } from '@/lib/hooks';
+import { leftToday, money, parseAmount, shortMoney } from '@/lib/format';
+import { useLedger, useMoveMoney, useWallet } from '@/lib/hooks';
 
 export function WalletPage() {
-  const [direction, setDirection] = useState<'deposit' | 'withdraw'>('deposit');
+  const [direction, setDirection] = useState<'add' | 'withdraw'>('add');
   const { data: entries } = useLedger();
+  const details = (
+    <div className="grid grid-cols-1 gap-10">
+      <Spending />
+      {entries && entries.length > 1 && (
+        <Section>
+          <SectionTitle title="Your balance over time" />
+          <BalanceChart newestFirst={entries} />
+        </Section>
+      )}
+    </div>
+  );
   return (
     <>
       <PageTitle title="Wallet" />
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-2">
         <div className="grid grid-cols-1 gap-10">
-          <Balance />
-          {entries && entries.length > 1 && (
-            <Section className="max-lg:hidden">
-              <SectionTitle title="Your balance over time" />
-              <BalanceChart newestFirst={entries} />
-            </Section>
-          )}
+          <div>
+            <Balance />
+            <DailyLimit />
+          </div>
+          <div className="max-lg:hidden">{details}</div>
         </div>
         <Section>
-          <Choice label="What to do" value={direction} onValue={setDirection} options={{ deposit: 'Add money', withdraw: 'Withdraw' }} />
+          <Choice label="What to do" value={direction} onValue={setDirection} options={{ add: 'Add money', withdraw: 'Withdraw' }} />
           <MoveMoney key={direction} direction={direction} />
         </Section>
-        {entries && entries.length > 1 && (
-          <Section className="lg:hidden">
-            <SectionTitle title="Your balance over time" />
-            <BalanceChart newestFirst={entries} />
-          </Section>
-        )}
+        <div className="lg:hidden">{details}</div>
       </div>
     </>
   );
 }
 
-function MoveMoney({ direction }: { direction: 'deposit' | 'withdraw' }) {
+function DailyLimit() {
+  const { data: wallet } = useWallet();
+  if (!wallet) return null;
+  return (
+    <div className="mt-4 max-w-sm">
+      <div className="h-2 overflow-hidden rounded-full bg-soft">
+        <div className="h-full rounded-full bg-haldi" style={{ width: `${Math.min(100, (wallet.paidToday / wallet.dailyLimit) * 100)}%` }} />
+      </div>
+      <p className="mt-1.5 text-muted">
+        You can pay {shortMoney(leftToday(wallet))} more today, of {shortMoney(wallet.dailyLimit)}.
+      </p>
+    </div>
+  );
+}
+
+function MoveMoney({ direction }: { direction: 'add' | 'withdraw' }) {
   const move = useMoveMoney(direction);
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
-  const [reference, setReference] = useState(() => crypto.randomUUID()); // a repeated request with it counts once
+  const [key, setKey] = useState(() => crypto.randomUUID()); // a repeated request with it counts once
   const [problem, setProblem] = useState<string | null>(null);
-  const adding = direction === 'deposit';
+  const adding = direction === 'add';
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -58,15 +78,15 @@ function MoveMoney({ direction }: { direction: 'deposit' | 'withdraw' }) {
     setProblem(amount ? null : 'Enter an amount with at most 2 decimals, such as 250 or 99.50.');
     if (!amount) return;
     move.mutate(
-      { amount, description: note.trim() || null, reference },
+      { amount, note: note.trim(), key },
       {
         onSuccess: () => {
           toast.success(adding ? `${money(amount)} added` : `${money(amount)} withdrawn`);
           setAmountText('');
           setNote('');
-          setReference(crypto.randomUUID());
+          setKey(crypto.randomUUID());
         },
-        onError: (error) => wasRefused(error) && setReference(crypto.randomUUID()),
+        onError: (error) => wasRefused(error) && setKey(crypto.randomUUID()),
       }
     );
   }

@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell';
+import { IdleWatch } from '@/components/idle-watch';
 import { LiveUpdates } from '@/components/live-updates';
 import { PayProvider } from '@/components/pay-dialog';
 import { SESSION_COOKIE } from '@/lib/session';
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <PayProvider>
         <AppShell>{children}</AppShell>
       </PayProvider>
+      <IdleWatch />
     </LiveUpdates>
   );
 }

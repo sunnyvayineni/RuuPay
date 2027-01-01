@@ -1,6 +1,6 @@
 'use client';
 
-import { HandCoins, Landmark, QrCode, ScanLine, Search } from 'lucide-react';
+import { ChevronRight, HandCoins, Landmark, LifeBuoy, QrCode, ScanLine, Search } from 'lucide-react';
 import Link from 'next/link';
 import { Activity } from '@/components/activity';
 import { Balance } from '@/components/balance';
@@ -11,7 +11,7 @@ import { Section, SectionTitle } from '@/components/ui/section';
 import { useLedger, useMyPeople, usePayments, useProfile } from '@/lib/hooks';
 
 const ACTIONS = [
-  { href: '/requests', name: 'Ask for money', icon: HandCoins },
+  { href: '/requests', name: 'Ask or split', icon: HandCoins },
   { href: '/scan?show=code', name: 'My code', icon: QrCode },
   { href: '/wallet', name: 'Add money', icon: Landmark },
 ];
@@ -25,7 +25,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <div className="full-bleed -mt-8 grid grid-cols-1 items-end gap-x-16 gap-y-7 pt-4 pb-6 [--bleed:var(--color-haldi)] lg:-mt-12 lg:grid-cols-2 lg:pt-10 lg:pb-12">
+      <div className="full-bleed -mt-8 grid grid-cols-1 items-end gap-x-16 gap-y-7 pt-4 pb-6 [--bleed:var(--color-top)] lg:-mt-12 lg:grid-cols-2 lg:pt-10 lg:pb-12">
         <div className="min-w-0">
           <h1 className="sr-only">Home</h1>
           <Balance />
@@ -33,17 +33,21 @@ export function DashboardPage() {
         </div>
         <div>
           <div className="flex gap-2.5">
-            <Link href="/send" className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-lg bg-white px-4 text-lg text-muted ring-ink hover:ring-2">
+            <Link href="/send" className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-lg bg-surface px-4 text-lg text-muted dark:bg-page ring-strong hover:ring-2">
               <Search className="size-5 shrink-0" />
               <span className="truncate">Pay a name or Pay ID</span>
             </Link>
-            <Link href="/scan" className="flex h-14 items-center gap-2.5 rounded-lg bg-ink px-5 text-lg font-semibold text-white hover:bg-brand-dark">
+            <Link href="/scan" className="flex h-14 items-center gap-2.5 rounded-lg bg-strong px-5 text-lg font-semibold text-on-strong hover:opacity-90">
               <ScanLine className="size-5.5" /> Scan
             </Link>
           </div>
           <nav aria-label="More" className="mt-3 flex justify-between gap-1 sm:justify-start sm:gap-3">
             {ACTIONS.map(({ href, name, icon: Icon }) => (
-              <Link key={name} href={href} className="flex items-center gap-2 rounded-lg py-2.5 font-semibold whitespace-nowrap underline-offset-4 hover:underline max-sm:gap-1.5 sm:pr-3">
+              <Link
+                key={name}
+                href={href}
+                className="flex items-center gap-2 rounded-lg py-2.5 font-semibold whitespace-nowrap underline-offset-4 hover:underline max-sm:gap-1.5 sm:pr-3"
+              >
                 <Icon className="size-5 shrink-0" />
                 {name}
               </Link>
@@ -59,6 +63,17 @@ export function DashboardPage() {
               <h2 className="text-xl font-bold">{toPay.length === 1 ? 'Someone asks for money' : `${toPay.length} people ask for money`}</h2>
               <RequestList requests={toPay.slice(0, 3)} />
             </Section>
+          )}
+
+          {me && !me.recoveryCode && (
+            <Link href="/profile" className="flex items-center gap-4 rounded-xl border border-line p-4 hover:bg-soft">
+              <LifeBuoy className="size-7 shrink-0 text-brand" strokeWidth={1.75} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg leading-snug font-semibold">Save a recovery code</span>
+                <span className="block text-muted">It opens your wallet if you forget your password.</span>
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-muted" />
+            </Link>
           )}
 
           <Section>
