@@ -1,6 +1,8 @@
-# Fault-Tolerant Digital Payment App
+# RupeePay: Fault-Tolerant Digital Payment App
 
-PayVault is a demo digital wallet built from Spring Boot microservices. Users send money to each other, and a payment is neither lost nor paid twice when a service crashes in the middle. The money and the bank transfers are simulated.
+**Earn when you work. Pay when you buy.**
+
+RupeePay is a demo digital wallet built from Spring Boot microservices. Users send money to each other, and a payment is neither lost nor paid twice when a service crashes in the middle. The money and the bank transfers are simulated.
 
 ## What happens when something fails
 
@@ -52,7 +54,7 @@ mvn verify                             # Java tests, no database needed
 npm install --no-save playwright-core && node website-test.mjs   # the website, needs Chrome
 ```
 
-GitHub runs all of them on every push. For Postman, import `PayVault_API_Collection.json`. Each service also has API documentation at `/swagger-ui/index.html`.
+GitHub runs all of them on every push. For Postman, import `RupeePay_API_Collection.json`. Each service also has API documentation at `/swagger-ui/index.html`.
 
 ## Security
 
@@ -61,7 +63,7 @@ GitHub runs all of them on every push. For Postman, import `PayVault_API_Collect
 - Calls between services carry their own short-lived token.
 - Five wrong passwords or PINs pause the login of that account for 15 minutes.
 
-To make an account an admin, run `UPDATE users SET role = 'ROLE_ADMIN' WHERE email = '...'` in `payvault_user_db` and sign in again.
+To make an account an admin, run `UPDATE users SET role = 'ROLE_ADMIN' WHERE email = '...'` in `rupeepay_user_db` and sign in again.
 
 ## Limits
 

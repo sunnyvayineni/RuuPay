@@ -52,7 +52,7 @@ export default function LoginPage() {
           <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>lock</span>
         </div>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.02em', margin: '0 0 0.5rem 0', color: '#0f172a' }}>
-          Sign in to PayVault
+          Sign in to RupeePay
         </h1>
         <p style={{ fontSize: '0.875rem', color: '#64748b', margin: 0 }}>
           Enter your credentials to access your financial ledger &amp; digital wallet

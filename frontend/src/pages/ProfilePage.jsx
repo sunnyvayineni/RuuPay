@@ -53,7 +53,7 @@ export default function ProfilePage() {
           User Profile &amp; Security Credentials
         </h1>
         <p style={{ fontSize: '0.875rem', color: '#64748b', margin: 0 }}>
-          Manage your verified PayVault identity, JWT claims, and security settings
+          Manage your verified RupeePay identity, JWT claims, and security settings
         </p>
       </div>
 

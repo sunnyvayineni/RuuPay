@@ -36,10 +36,10 @@ export default function HomePage() {
           Java 17 • Spring Cloud microservices
         </div>
         <h1 style={{ fontSize: '2.75rem', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, color: '#0f172a', margin: '0 0 1.25rem 0' }}>
-          Fault-Tolerant Digital Wallet &amp; Real-Time Financial Ledger
+          Earn when you work. Pay when you buy.
         </h1>
         <p style={{ fontSize: '1.125rem', color: '#475569', lineHeight: 1.6, margin: '0 0 2rem 0' }}>
-          PayVault Financial is a demo wallet: send money to other users, with every debit and credit recorded in a ledger chained by SHA-256 hashes.
+          RupeePay is a demo digital wallet for sending and receiving money. Every payment goes through exactly once, even if a service crashes in the middle, and every rupee is recorded in a tamper-evident ledger.
         </p>
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
           {user ? (
@@ -53,7 +53,7 @@ export default function HomePage() {
                 Open Digital Account
               </Link>
               <Link to="/login" className="pv-btn pv-btn-outline" style={{ height: '2.75rem', padding: '0 1.5rem', fontSize: '0.9375rem' }}>
-                Sign In to Vault
+                Sign In
               </Link>
             </>
           )}

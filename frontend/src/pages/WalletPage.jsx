@@ -87,7 +87,7 @@ export default function WalletPage() {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ledgerEntries, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `payvault_statement_${wallet?.accountNumber || 'wallet'}.json`);
+    downloadAnchor.setAttribute("download", `rupeepay_statement_${wallet?.accountNumber || 'wallet'}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -141,7 +141,7 @@ export default function WalletPage() {
             Account Number
           </div>
           <div className="font-mono" style={{ fontSize: '1.25rem', fontWeight: 600, color: '#0f172a', marginTop: '0.25rem' }}>
-            {wallet?.accountNumber || 'PV-WAL-LOADING'}
+            {wallet?.accountNumber || 'RP-WAL-LOADING'}
           </div>
           <div style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '0.25rem' }}>
             Status: <span className="pv-badge pv-badge-success">{wallet?.status || 'ACTIVE'}</span>

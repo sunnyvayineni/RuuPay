@@ -132,14 +132,14 @@ export default function DashboardPage() {
         <div style={{ border: '1px solid #e2e8f0', padding: '1.75rem', backgroundColor: '#ffffff' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
             <span style={{ fontSize: '0.8125rem', fontWeight: 500, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Vault Account Details
+              Account Details
             </span>
             <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>badge</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div className="font-mono" style={{ fontSize: '1.125rem', fontWeight: 600, color: '#0f172a' }}>
-              {wallet?.accountNumber || 'PV-WAL-PENDING'}
+              {wallet?.accountNumber || 'RP-WAL-PENDING'}
             </div>
             {wallet?.accountNumber && (
               <button
