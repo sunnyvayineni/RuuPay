@@ -7,7 +7,7 @@ export default function Footer() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, fontSize: '0.875rem', color: '#0f172a' }}>
             <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>shield</span>
-            PayVault Financial Architecture (9000-Series Ports)
+            RupeePay Architecture (9000-Series Ports)
           </div>
           <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.75rem', color: '#64748b' }}>
             Fault-Tolerant Distributed Digital Wallet &amp; Real-Time SHA-256 Cryptographic Ledger

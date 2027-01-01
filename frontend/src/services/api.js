@@ -1,9 +1,9 @@
 const GATEWAY_URL = '';
 
-export const getAuthToken = () => localStorage.getItem('payvault_token');
+export const getAuthToken = () => localStorage.getItem('rupeepay_token');
 
 export const getCurrentUser = () => {
-  const userStr = localStorage.getItem('payvault_user');
+  const userStr = localStorage.getItem('rupeepay_user');
   if (!userStr) return null;
   try {
     return JSON.parse(userStr);
@@ -13,13 +13,13 @@ export const getCurrentUser = () => {
 };
 
 export const setAuthSession = (token, user) => {
-  localStorage.setItem('payvault_token', token);
-  localStorage.setItem('payvault_user', JSON.stringify(user));
+  localStorage.setItem('rupeepay_token', token);
+  localStorage.setItem('rupeepay_user', JSON.stringify(user));
 };
 
 export const clearAuthSession = () => {
-  localStorage.removeItem('payvault_token');
-  localStorage.removeItem('payvault_user');
+  localStorage.removeItem('rupeepay_token');
+  localStorage.removeItem('rupeepay_user');
 };
 
 export const decodeJwt = (token) => {

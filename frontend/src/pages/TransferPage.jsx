@@ -148,7 +148,7 @@ export default function TransferPage() {
           Real-Time P2P Transfer
         </h1>
         <p style={{ fontSize: '0.875rem', color: '#64748b', margin: 0 }}>
-          Send funds securely to any PayVault recipient with automatic distributed transaction orchestration
+          Send funds securely to any RupeePay recipient with automatic distributed transaction orchestration
         </p>
       </div>
 
@@ -194,7 +194,7 @@ export default function TransferPage() {
               Debiting Account
             </div>
             <div className="font-mono" style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.9375rem' }}>
-              {wallet?.accountNumber || 'PV-WAL-...'}
+              {wallet?.accountNumber || 'RP-WAL-...'}
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -220,7 +220,7 @@ export default function TransferPage() {
                 setRecipient(e.target.value);
                 setRecipientId(null);
               }}
-              placeholder="e.g. bob or user@payvault.com"
+              placeholder="e.g. bob or user@example.com"
               required
               className="pv-input"
             />

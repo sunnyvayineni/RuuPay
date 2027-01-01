@@ -5,8 +5,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.payvault</groupId>
-        <artifactId>payvault-parent</artifactId>
+        <groupId>com.rupeepay</groupId>
+        <artifactId>rupeepay-parent</artifactId>
         <version>1.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
@@ -14,7 +14,7 @@
     <artifactId>wallet-service</artifactId>
     <version>1.0.0</version>
     <name>wallet-service</name>
-    <description>Wallet and Financial Ledger Service for PayVault Financial</description>
+    <description>Wallet and Financial Ledger Service for RupeePay</description>
 
     <dependencies>
         <dependency>
