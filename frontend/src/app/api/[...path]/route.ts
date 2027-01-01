@@ -3,6 +3,9 @@ import type { NextRequest } from 'next/server';
 import { SESSION_COOKIE, sessionCookie } from '@/lib/session';
 
 const SERVER = (process.env.BACKEND_URL ?? 'http://localhost:9080').replace(/\/+$/, '');
+/** Live connections stay open. Where a host ends them after five minutes, the page connects again by itself. */
+export const maxDuration = 300;
+
 const GIVES_A_TOKEN = new Set(['auth/login', 'auth/register', 'auth/code']);
 
 /**

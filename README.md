@@ -18,6 +18,14 @@ docker compose up --build
 
 Open http://localhost:9000 and create two accounts in two different browsers to pay from one to the other.
 
+## Put it online
+
+[`vercel.json`](vercel.json) runs both parts in one Vercel project. Only the website is public, and the Rust server can be reached only from it.
+
+1. Import this repository at [vercel.com/new](https://vercel.com/new).
+2. Add a PostgreSQL database, for example Neon from the Storage page. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. Set `PORT` to `9080` and deploy again. The tables are created at the first start.
+
 ## What you can do
 
 - **Pay** by QR code, Pay ID such as `asha@ruupay`, or name. Tap ₹50, ₹100, ₹200 and ₹500 notes to build an amount, or type it.

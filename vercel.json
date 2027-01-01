@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "services": {
+    "website": {
+      "root": "frontend/",
+      "framework": "nextjs",
+      "bindings": [{ "type": "service", "service": "server", "format": "url", "env": "BACKEND_URL" }]
+    },
+    "server": {
+      "root": "backend/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": { "service": "website" } }]
+}
