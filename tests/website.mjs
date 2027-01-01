@@ -43,7 +43,7 @@ async function newPerson(name, options) {
   await page.getByLabel('Pay ID').fill(short);
   await page.getByLabel('Email').fill(`${short}@example.com`);
   await page.getByLabel('Password', { exact: true }).fill('correct horse');
-  await page.getByLabel('Choose a payment PIN').fill('4821');
+  await page.getByLabel('Set a 4-digit payment PIN').fill('4821');
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL('**/dashboard');
   await connected(page);
@@ -98,19 +98,19 @@ try {
   await payForm(dev, 'chitra', '100');
   server.kill('SIGKILL');
   await enterPin(dev);
-  await dev.getByText('never made twice').waitFor();
+  await dev.getByText('won’t be charged twice').waitFor();
   startServer();
   await dev.waitForTimeout(1500);
   await dev.getByRole('button', { name: 'Try again' }).click();
-  await dev.getByText('₹100.00 sent').waitFor();
+  await dev.getByText('₹100 sent').waitFor();
   await chitra.goto(`${SITE}/dashboard`);
   await shows(chitra, '₹25,250.75');
   console.log('ok  a payment during a crash can be tried again safely');
 
   // Chitra shows her code, and Dev scans a picture of it
   await chitra.goto(`${SITE}/scan?show=code`);
-  await chitra.getByLabel('Ask for a fixed amount').fill('40');
-  await chitra.getByText('Asks for ₹40.00').waitFor();
+  await chitra.getByLabel('Set an amount').fill('40');
+  await chitra.getByText('Requesting ₹40').waitFor();
   const picture = join(tmpdir(), `code-${run}.png`);
   await chitra.getByTestId('qr').screenshot({ path: picture });
   await dev.goto(`${SITE}/scan`);
@@ -119,7 +119,7 @@ try {
   await dev.getByText(payId('chitra')).waitFor();
   await dev.getByRole('button', { name: 'Continue' }).click();
   await enterPin(dev);
-  await dev.getByText('₹40.00 sent').waitFor();
+  await dev.getByText('₹40 sent').waitFor();
   console.log('ok  a QR code from one screen is scanned and paid on the other');
 
   const esha = await newPerson('Esha Iyer', { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
@@ -130,10 +130,10 @@ try {
   }
   await chitra.getByLabel('Amount').fill('100');
   await chitra.getByText('₹33.33').first().waitFor();
-  await chitra.getByLabel('What is it for?').fill('Tea');
-  await chitra.getByRole('button', { name: 'Ask 2 people' }).click();
-  await dev.getByText('Chitra Nair asks for ₹33.33').waitFor();
-  await esha.getByText('Chitra Nair asks for ₹33.33').waitFor();
+  await chitra.getByLabel('Note', { exact: true }).fill('Tea');
+  await chitra.getByRole('button', { name: 'Request from 2 people' }).click();
+  await dev.getByText('Chitra Nair requested ₹33.33').waitFor();
+  await esha.getByText('Chitra Nair requested ₹33.33').waitFor();
   await esha.getByRole('button', { name: 'Decline' }).click();
   await chitra.getByText('Esha Iyer declined your request for ₹33.33').waitFor();
   await dev.goto(`${SITE}/dashboard`);
@@ -150,13 +150,13 @@ try {
   await dev.getByRole('button', { name: '₹199' }).click();
   await dev.getByRole('button', { name: 'Continue' }).click();
   await enterPin(dev);
-  await dev.getByText('₹199.00 sent').waitFor();
+  await dev.getByText('₹199 sent').waitFor();
   console.log('ok  a mobile recharge is paid');
 
   await dev.goto(`${SITE}/ledger`);
-  await dev.getByText('All 6 entries are intact').waitFor();
+  await dev.getByText('All 6 entries verified').waitFor();
   await dev.goto(`${SITE}/wallet`);
-  await dev.getByText('You can pay ₹99,477 more today').waitFor(); // 150.75 + 100 + 40 + 33.33 + 199 are paid
+  await dev.getByText('₹99,477 left of today').waitFor(); // 150.75 + 100 + 40 + 33.33 + 199 are paid
   await dev.getByLabel('Amount').fill('50');
   await dev.getByRole('button', { name: 'Add money' }).click();
   await shows(dev, '₹24,526.92');
@@ -198,7 +198,7 @@ try {
   await visitor.getByLabel('Email or Pay ID').fill(payId('dev'));
   await visitor.getByLabel('Recovery code').fill(recoveryCode);
   await visitor.getByLabel('New password').fill('battery staple');
-  await visitor.getByRole('button', { name: 'Change password' }).click();
+  await visitor.getByRole('button', { name: 'Save password' }).click();
   await visitor.getByText('Password changed').waitFor();
   await dev.waitForURL('**/login'); // the old login ended, and the open page notices by itself
   console.log('ok  a forgotten password is replaced with the recovery code');
@@ -209,12 +209,12 @@ try {
   await connected(page);
   await esha.close();
   await page.clock.runFor(29.5 * 60_000);
-  await page.getByText('Are you still there?').waitFor();
+  await page.getByText('Still there?').waitFor();
   await page.getByRole('button', { name: 'Stay signed in' }).click();
   await page.clock.runFor(29 * 60_000);
   assert.ok(page.url().endsWith('/dashboard'));
   await page.clock.runFor(2 * 60_000);
-  await page.getByText('You were signed out because nobody used RuuPay').waitFor();
+  await page.getByText('We signed you out after 30 minutes').waitFor();
   console.log('ok  a page that nobody uses signs out by itself');
 
   assert.deepEqual(problems, []);

@@ -28,18 +28,18 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
 
   useEffect(() => {
     if (linked) setPerson(linked);
-    if (linked === null) setProblem('Nobody has this Pay ID. Ask for a new code.');
+    if (linked === null) setProblem('This Pay ID doesn’t exist. Ask for a new code.');
   }, [linked]);
 
   function review(event: FormEvent) {
     event.preventDefault();
     const amount = parseAmount(amountText);
     if (!person) return;
-    if (person.id === me?.id) return setProblem('This is your own code. Choose someone else.');
-    if (!amount) return setProblem('Enter an amount with at most 2 decimals, such as 250 or 99.50.');
-    if (wallet && amount > wallet.balance) return setProblem(`You have ${money(wallet.balance)}. Enter a smaller amount or add money first.`);
+    if (person.id === me?.id) return setProblem('You can’t pay yourself. Choose someone else.');
+    if (!amount) return setProblem('Enter a valid amount, like 250 or 99.50.');
+    if (wallet && amount > wallet.balance) return setProblem(`Your balance is ${money(wallet.balance)}. Try a smaller amount or add money.`);
     if (wallet && amount > leftToday(wallet))
-      return setProblem(`You can pay ${money(leftToday(wallet))} more today. The limit is ${money(wallet.dailyLimit)} a day.`);
+      return setProblem(`You can pay up to ${money(leftToday(wallet))} more today. The daily limit is ${money(wallet.dailyLimit)}.`);
     setProblem(null);
     openPayment(payTo(person, amount, note.trim()), (paid) => {
       if (!paid) return;
@@ -67,7 +67,7 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
           <form onSubmit={review} className="grid gap-5">
             <ChosenPerson person={person} onChange={() => choose(null)} />
             <AmountField value={amountText} onValue={setAmountText} autoFocus={!amountText} />
-            <Field label="What is it for?" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
+            <Field label="Note" placeholder="What’s it for? (optional)" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
             {problem && <ErrorNote>{problem}</ErrorNote>}
             <Button type="submit" size="lg">
               Continue
@@ -79,7 +79,7 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
   );
 }
 
-/** People you know are one tap away. Everyone else is found by name or Pay ID. */
+/** Recent are one tap away. Everyone else is found by name or Pay ID. */
 function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
   const id = useId();
   const known = useMyPeople();
@@ -125,11 +125,11 @@ function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
               ))}
             </ul>
           ) : (
-            <p className="text-lg text-muted">{isFetching || query !== text ? 'Searching…' : 'No one found. Check the spelling, or scan their code.'}</p>
+            <p className="text-lg text-muted">{isFetching || query !== text ? 'Searching…' : 'No match. Check the spelling or scan their QR code.'}</p>
           )
         ) : known?.length ? (
           <>
-            <h2 className="mb-1 text-lg font-medium">People you know</h2>
+            <h2 className="mb-1 text-muted">Recent</h2>
             <ul className="-mx-2.5">
               {known.slice(0, 8).map(({ id: knownId, name }) => (
                 <li key={knownId}>
@@ -139,7 +139,7 @@ function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
             </ul>
           </>
         ) : (
-          <p className="text-lg text-muted">Type at least 3 letters.</p>
+          <p className="text-lg text-muted">Type at least 3 letters of a name or Pay ID.</p>
         )}
       </div>
     </>
@@ -152,7 +152,7 @@ function KnownPerson({ id, name, onPerson }: { id: number; name: string; onPerso
   return (
     <div className="flex items-center gap-3 px-2.5 py-2">
       <Avatar name={name} />
-      <span className="text-lg">{name}</span>
+      <span className="text-lg font-medium">{name}</span>
     </div>
   );
 }

@@ -53,11 +53,11 @@ pub struct Order<'a> {
 /// saved as FAILED, and its key always gets the same answer.
 pub async fn pay(db: &mut PgConnection, order: Order<'_>) -> Result<Payment> {
     if order.sender == order.recipient {
-        return refused("You cannot pay yourself.");
+        return refused("You can’t pay yourself.");
     }
     let mut wallets = wallet::lock(db, &[order.sender, order.recipient]).await?;
     if wallets.len() < 2 {
-        return refused("This person was not found.");
+        return refused("We couldn’t find this person.");
     }
     // Whoever holds the lock sees all earlier payments with this key
     let earlier: Option<Payment> = sqlx::query_as("SELECT * FROM payments WHERE sender_id = $1 AND key = $2")
@@ -78,9 +78,12 @@ pub async fn pay(db: &mut PgConnection, order: Order<'_>) -> Result<Payment> {
     };
     let left_today = DAILY_LIMIT.0 - wallet::paid_today(db, order.sender).await?.0;
     let problem = if from.balance < order.amount {
-        Some("There is not enough money in your wallet.".to_owned())
+        Some("You don’t have enough money in your wallet.".to_owned())
     } else if order.amount.0 > left_today {
-        Some(format!("You can pay {DAILY_LIMIT} a day. {} is left for today.", Money(left_today.max(0))))
+        Some(format!(
+            "The daily limit is {DAILY_LIMIT}. You can still pay {} today.",
+            Money(left_today.max(0))
+        ))
     } else {
         None
     };
@@ -202,7 +205,9 @@ pub async fn ask(State(app): State<App>, me: Me, Body(form): Body<Ask>) -> Resul
         let payer = accounts::person(&mut tx, share.person)
             .await?
             .filter(|p| p.biller_kind.is_none() && p.id != me.id);
-        let Some(payer) = payer else { return refused("This person was not found.") };
+        let Some(payer) = payer else {
+            return refused("We couldn’t find this person.");
+        };
         let open: i64 = sqlx::query_scalar("SELECT count(*) FROM requests WHERE requester_id = $1 AND payer_id = $2 AND status = 'OPEN'")
             .bind(me.id)
             .bind(payer.id)
@@ -271,7 +276,7 @@ pub async fn pay_request(State(app): State<App>, me: Me, axum::extract::Path(id)
         return Ok(Json(payment));
     }
     if request.status != "OPEN" {
-        return refused("This request is already closed.");
+        return refused("This request is no longer open.");
     }
     let order = Order {
         sender: me.id,
@@ -301,7 +306,7 @@ pub async fn close_request(State(app): State<App>, me: Me, axum::extract::Path(i
         return Err(AppError::NotFound);
     }
     if request.status != "OPEN" {
-        return refused("This request is already closed.");
+        return refused("This request is no longer open.");
     }
     sqlx::query("UPDATE requests SET status = $2 WHERE id = $1")
         .bind(id)

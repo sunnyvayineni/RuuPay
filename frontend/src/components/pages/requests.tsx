@@ -30,17 +30,17 @@ export function RequestsPage() {
           </Section>
         )}
         <Section className="lg:order-1 lg:row-span-2">
-          <SectionTitle title="Ask or split a bill" />
+          <SectionTitle title="Request or split a bill" />
           <AskForMoney />
         </Section>
         <Section className="lg:order-3">
-          <SectionTitle title="Earlier and sent" />
+          <SectionTitle title="Sent and past requests" />
           {!others ? (
             <Skeleton className="h-40" />
           ) : others.length ? (
             <RequestList requests={others} />
           ) : (
-            <Empty title="No requests yet" text="What you ask for appears here." />
+            <Empty title="No requests yet" text="Requests you send will show up here." />
           )}
         </Section>
       </div>
@@ -71,11 +71,11 @@ function AskForMoney() {
   function submit(event: FormEvent) {
     event.preventDefault();
     const missing = !people.length
-      ? 'Choose who you want to ask.'
+      ? 'Choose who to request from.'
       : !amount
-        ? 'Enter an amount with at most 2 decimals, such as 250 or 99.50.'
+        ? 'Enter a valid amount, like 250 or 99.50.'
         : shares.some((share) => share <= 0)
-          ? 'This amount is too small to share.'
+          ? 'This amount is too small to split.'
           : null;
     setProblem(missing);
     if (missing) return;
@@ -83,7 +83,7 @@ function AskForMoney() {
       { shares: people.map((person, index) => ({ person: person.id, amount: shares[index] })), note: note.trim() },
       {
         onSuccess: (sent) => {
-          toast.success(sent.length > 1 ? `${sent.length} people were asked` : `${sent[0].payerName} was asked for ${money(sent[0].amount)}`);
+          toast.success(sent.length > 1 ? `Request sent to ${sent.length} people` : `Request sent to ${sent[0].payerName}`);
           setPeople([]);
           setAmountText('');
           setNote('');
@@ -116,19 +116,20 @@ function AskForMoney() {
           </ul>
         )}
         <p className="mt-1.5 text-sm text-muted">
-          {people.length === 1 ? 'Add more people to split a bill.' : shared ? '' : 'Choose one person, or several to split a bill.'}
+          {people.length === 1 ? 'Add more people to split it.' : shared ? '' : 'Add one person, or more to split a bill.'}
         </p>
       </div>
       <AmountField value={amountText} onValue={setAmountText} />
       {shared && (
         <label className="flex cursor-pointer items-center gap-2.5 text-lg">
-          <input type="checkbox" checked={withMe} onChange={(event) => setWithMe(event.target.checked)} className="size-5 accent-brand" />I pay a share too
+          <input type="checkbox" checked={withMe} onChange={(event) => setWithMe(event.target.checked)} className="size-5 accent-brand" />
+          Include my share
         </label>
       )}
-      <Field label="What is it for?" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
+      <Field label="Note" placeholder="What’s it for? (optional)" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
       {(problem || ask.isError) && <ErrorNote>{problem ?? messageOf(ask.error)}</ErrorNote>}
       <Button type="submit" size="lg" busy={ask.isPending}>
-        {shared ? `Ask ${people.length} people` : 'Ask for money'}
+        {shared ? `Request from ${people.length} people` : 'Send request'}
       </Button>
     </form>
   );

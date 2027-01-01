@@ -24,8 +24,8 @@ export function RegisterForm() {
 
   return (
     <AuthPage
-      title="Create your wallet"
-      text="It starts with ₹25,000 of play money."
+      title="Create your account"
+      text="You’ll start with ₹25,000 in play money."
       footer={
         <>
           Already have an account? <Link href="/login">Sign in</Link>
@@ -47,17 +47,17 @@ export function RegisterForm() {
             title="Letters, digits, dots and dashes"
             required
             className="pr-26"
-            hint="People use it to pay you. You cannot change it later."
+            hint="Friends use this to pay you. You can’t change it later."
           />
-          <span aria-hidden className="absolute top-[2.85rem] right-4 text-lg text-muted">
+          <span aria-hidden className="absolute top-[2.6rem] right-4 text-lg text-muted">
             @ruupay
           </span>
         </div>
         <Field label="Email" name="email" type="email" autoComplete="email" maxLength={128} required />
         <PasswordField label="Password" name="password" autoComplete="new-password" minLength={8} maxLength={128} required hint="At least 8 characters" />
         <div className="rounded-lg bg-soft p-5">
-          <PinField label="Choose a payment PIN" value={paymentPin} onValue={setPaymentPin} />
-          <p className="mt-3 text-center text-muted">You enter these 4 digits for every payment.</p>
+          <PinField label="Set a 4-digit payment PIN" value={paymentPin} onValue={setPaymentPin} />
+          <p className="mt-3 text-center text-muted">You’ll enter it every time you pay.</p>
         </div>
         {register.isError && <ErrorNote>{messageOf(register.error)}</ErrorNote>}
         <Button type="submit" size="lg" disabled={paymentPin.length < 4} busy={register.isPending || register.isSuccess}>

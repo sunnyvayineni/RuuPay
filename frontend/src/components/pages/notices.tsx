@@ -17,9 +17,9 @@ const KINDS: Record<Notice['kind'], { icon: LucideIcon; page: string; text?: str
   RECEIVED: { icon: ArrowDownLeft, page: '/ledger' },
   REQUESTED: { icon: HandCoins, page: '/requests' },
   DECLINED: { icon: X, page: '/requests' },
-  SIGNED_IN: { icon: MonitorSmartphone, page: '/profile', text: 'Not you? Change your password.' },
-  PASSWORD_CHANGED: { icon: KeyRound, page: '/profile', text: 'Other devices were signed out.' },
-  PIN_CHANGED: { icon: KeyRound, page: '/profile', text: 'Not you? Change your password.' },
+  SIGNED_IN: { icon: MonitorSmartphone, page: '/profile', text: 'If this wasn’t you, change your password.' },
+  PASSWORD_CHANGED: { icon: KeyRound, page: '/profile', text: 'Your other devices were signed out.' },
+  PIN_CHANGED: { icon: KeyRound, page: '/profile', text: 'If this wasn’t you, change your password.' },
 };
 
 export function NoticesPage() {
@@ -47,7 +47,7 @@ export function NoticesPage() {
         <Skeleton className="h-64" />
       ) : !notices.length ? (
         <Section>
-          <Empty title="Nothing new" text="Money you receive, requests and new sign-ins appear here." />
+          <Empty title="No notifications yet" text="You’ll see payments, requests and new sign-ins here." />
         </Section>
       ) : (
         <Section className="py-2 sm:py-2">

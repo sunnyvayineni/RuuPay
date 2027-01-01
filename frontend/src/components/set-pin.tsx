@@ -17,7 +17,7 @@ export function SetPin({ onDone }: { onDone?: () => void }) {
     mutationFn: () => api('me/pin', { method: 'PUT', body: { password, pin } }),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ['notices'] });
-      toast.success('Your payment PIN is changed');
+      toast.success('Payment PIN changed');
       onDone?.();
     },
   });

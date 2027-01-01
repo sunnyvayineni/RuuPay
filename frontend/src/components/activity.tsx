@@ -23,12 +23,12 @@ export function Row({ title, note, time, amount, credit, other, detail, onClick 
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-lg leading-snug">{title}</span>
+        <span className="block truncate text-lg leading-snug font-medium">{title}</span>
         <span className="block truncate text-sm text-muted">{note || time}</span>
         {detail && <span className="block text-sm break-all text-muted">{detail}</span>}
       </span>
       <span className="shrink-0 text-right">
-        <span className={cn('block text-lg leading-snug font-medium tabular-nums', credit && 'text-good')}>
+        <span className={cn('block text-lg leading-snug font-semibold tabular-nums', credit && 'text-good')}>
           {credit ? '+' : '−'}
           {money(amount)}
         </span>
