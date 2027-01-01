@@ -5,6 +5,7 @@ import com.payvault.wallet.dto.TransferResult;
 import com.payvault.wallet.model.LedgerEntry;
 import com.payvault.wallet.model.Wallet;
 import com.payvault.wallet.repository.LedgerRepository;
+import com.payvault.wallet.repository.TransferOutcomeRepository;
 import com.payvault.wallet.repository.WalletRepository;
 import com.payvault.wallet.service.LedgerHashService;
 import com.payvault.wallet.service.WalletService;
@@ -31,6 +32,9 @@ class WalletServiceTest {
 
     @Mock
     private LedgerHashService ledgerHashService;
+
+    @Mock
+    private TransferOutcomeRepository outcomes;
 
     @InjectMocks
     private WalletService walletService;

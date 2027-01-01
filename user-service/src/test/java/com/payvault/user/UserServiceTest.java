@@ -5,6 +5,7 @@ import com.payvault.user.dto.AuthResponse;
 import com.payvault.user.model.User;
 import com.payvault.user.repository.UserRepository;
 import com.payvault.user.security.JwtUtil;
+import com.payvault.user.security.LoginAttemptLimiter;
 import com.payvault.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,9 @@ class UserServiceTest {
 
     @Mock
     private JwtUtil jwtUtil;
+
+    @Mock
+    private LoginAttemptLimiter attemptLimiter;
 
     @InjectMocks
     private UserService userService;

@@ -5,6 +5,7 @@ import com.payvault.user.dto.AuthResponse;
 import com.payvault.user.dto.RegisterRequest;
 import com.payvault.user.dto.TwoFactorVerifyRequest;
 import com.payvault.user.security.JwtUtil;
+import com.payvault.user.security.TooManyAttemptsException;
 import com.payvault.user.service.UserService;
 import io.jsonwebtoken.Claims;
 import jakarta.validation.Valid;
@@ -43,6 +44,8 @@ public class AuthController {
         try {
             AuthResponse response = userService.login(request);
             return ResponseEntity.ok(response);
+        } catch (TooManyAttemptsException e) {
+            return ResponseEntity.status(429).body(Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
@@ -55,6 +58,8 @@ public class AuthController {
         try {
             AuthResponse response = userService.verifyTwoFactor(request);
             return ResponseEntity.ok(response);
+        } catch (TooManyAttemptsException e) {
+            return ResponseEntity.status(429).body(Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
