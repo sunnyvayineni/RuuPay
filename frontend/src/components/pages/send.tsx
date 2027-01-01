@@ -3,7 +3,7 @@
 import { History } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Activity } from '@/components/activity';
-import { PayDialog, type Order } from '@/components/pay-dialog';
+import { usePay } from '@/components/pay-dialog';
 import { PersonField } from '@/components/person-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -28,7 +28,7 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
   const [amountText, setAmountText] = useState(amountFromLink);
   const [note, setNote] = useState(noteFromLink);
   const [problem, setProblem] = useState<string | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
+  const openPayment = usePay();
   // The same key pays only once, so trying again after a lost connection is safe
   const key = useRef('');
 
@@ -47,26 +47,24 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
     if (wallet && amount > wallet.balance) return setProblem(`You have ${money(wallet.balance)}. Enter a smaller amount or add money first.`);
     setProblem(null);
     key.current = crypto.randomUUID();
-    setOrder({
+    const order = {
       name: person?.fullName ?? text.trim(),
       detail: person ? `${person.payId}@ruupay` : undefined,
       amount,
       note: note.trim(),
-      pay: (pin) =>
+      pay: (pin: string) =>
         send.mutateAsync({ recipient, amount, note: note.trim(), idempotencyKey: key.current, pin }).catch((error) => {
           if (wasRefused(error)) key.current = crypto.randomUUID(); // a clear no: the next try is a new payment
           throw error;
         }),
+    };
+    openPayment(order, (paid) => {
+      if (!paid) return;
+      setPerson(null);
+      setText('');
+      setAmountText('');
+      setNote('');
     });
-  }
-
-  function close(paid: boolean) {
-    setOrder(null);
-    if (!paid) return;
-    setPerson(null);
-    setText('');
-    setAmountText('');
-    setNote('');
   }
 
   return (
@@ -96,7 +94,6 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
           )}
         </Card>
       </div>
-      <PayDialog order={order} onClose={close} />
     </>
   );
 }

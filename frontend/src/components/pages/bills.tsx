@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { KINDS, KIND_NAMES } from '@/components/biller-kinds';
-import { PayDialog, type Order } from '@/components/pay-dialog';
+import { usePay } from '@/components/pay-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { AmountField, Field } from '@/components/ui/field';
@@ -57,7 +57,7 @@ function Bill({ kind }: { kind: BillerKind }) {
   const [number, setNumber] = useState('');
   const [amountText, setAmountText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
+  const openPayment = usePay();
   const key = useRef('');
 
   function review(event: FormEvent) {
@@ -68,15 +68,20 @@ function Bill({ kind }: { kind: BillerKind }) {
     setProblem(null);
     key.current = crypto.randomUUID();
     const note = kind === 'MOBILE' ? `Recharge ${number}` : `${name} bill ${number}`;
-    setOrder({
+    const order = {
       name: biller.fullName,
       amount,
       note,
-      pay: (pin) =>
+      pay: (pin: string) =>
         send.mutateAsync({ recipient: biller, amount, note, idempotencyKey: key.current, pin }).catch((error) => {
           if (wasRefused(error)) key.current = crypto.randomUUID();
           throw error;
         }),
+    };
+    openPayment(order, (paid) => {
+      if (!paid) return;
+      setNumber('');
+      setAmountText('');
     });
   }
 
@@ -109,16 +114,6 @@ function Bill({ kind }: { kind: BillerKind }) {
           Continue
         </Button>
       </form>
-      <PayDialog
-        order={order}
-        onClose={(paid) => {
-          setOrder(null);
-          if (paid) {
-            setNumber('');
-            setAmountText('');
-          }
-        }}
-      />
     </Card>
   );
 }
