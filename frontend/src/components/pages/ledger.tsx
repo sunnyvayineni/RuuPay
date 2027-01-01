@@ -13,6 +13,15 @@ import { useLedger, usePayments } from '@/lib/hooks';
 import { explain, findBrokenEntry } from '@/lib/ledger';
 import type { LedgerEntry, Payment } from '@/lib/types';
 
+const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+
+function total(entries: LedgerEntry[], type: LedgerEntry['entryType']) {
+  const since = Date.now() - THIRTY_DAYS;
+  return entries
+    .filter((entry) => entry.entryType === type && !entry.transactionRef.startsWith('INIT-') && Date.parse(entry.timestamp) > since)
+    .reduce((sum, entry) => sum + entry.amount, 0);
+}
+
 type Filter = 'ALL' | 'CREDIT' | 'DEBIT';
 
 function download(entries: LedgerEntry[], payments: Payment[]) {
@@ -28,7 +37,7 @@ function download(entries: LedgerEntry[], payments: Payment[]) {
   });
   const lines = [['Time', 'What', 'Note', 'Type', 'Amount', 'Balance', 'Reference', 'Fingerprint'], ...rows].map((row) => row.map(cell).join(','));
   const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
-  const link = Object.assign(document.createElement('a'), { href: url, download: 'rupeepay-ledger.csv' });
+  const link = Object.assign(document.createElement('a'), { href: url, download: 'ruupay-ledger.csv' });
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -47,11 +56,24 @@ export function LedgerPage() {
 
   return (
     <>
-      <PageTitle title="Ledger" text="Every rupee that came in or went out.">
+      <PageTitle title="History" text="Every rupee that came in or went out.">
         <Button look="outline" disabled={!shown?.length} onClick={() => download(shown!.map(({ entry }) => entry), payments)}>
           <Download /> Download
         </Button>
       </PageTitle>
+
+      <div className="mb-5 grid grid-cols-2 gap-5">
+        {(['CREDIT', 'DEBIT'] as const).map((type) => (
+          <Card key={type}>
+            <p className="text-sm text-muted">{type === 'CREDIT' ? 'Money in' : 'Money out'}, last 30 days</p>
+            {entries ? (
+              <p className={cn('mt-0.5 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl', type === 'CREDIT' && 'text-brand')}>{money(total(entries, type))}</p>
+            ) : (
+              <Skeleton className="mt-1 h-8 w-32" />
+            )}
+          </Card>
+        ))}
+      </div>
 
       <Check entries={entries} />
 

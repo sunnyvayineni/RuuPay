@@ -19,7 +19,7 @@ jobs:
         run: npm ci && npm run lint && npm run build
       - name: Start everything
         run: ./start-all.sh
-        env: { RUPEEPAY_SETTLE_AFTER_SECONDS: "5" }
+        env: { RUUPAY_SETTLE_AFTER_SECONDS: "5" }
       - name: Test the running app
         run: node e2e-test.mjs
       - name: Test the website in a browser
