@@ -21,17 +21,18 @@ export function RequestsPage() {
   const others = requests?.filter((request) => !toPay.includes(request));
   return (
     <>
-      <PageTitle title="Requests" text="Ask for money, or split a bill." />
-      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-2">
+      <PageTitle title="Requests" />
+      <div className="grid grid-cols-1 items-start gap-2 sm:gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
         {toPay.length > 0 && (
-          <Section className="rounded-xl bg-haldi-soft p-5 pb-2 lg:order-2">
-            <h2 className="text-xl font-bold">Waiting for you</h2>
+          <Section className="lg:order-2">
+            <SectionTitle title="Requests for you" />
             <RequestList requests={toPay} />
           </Section>
         )}
-        <div className="lg:order-1 lg:row-span-2">
+        <Section className="lg:order-1 lg:row-span-2">
+          <SectionTitle title="Ask or split a bill" />
           <AskForMoney />
-        </div>
+        </Section>
         <Section className="lg:order-3">
           <SectionTitle title="Earlier and sent" />
           {!others ? (
@@ -92,16 +93,16 @@ function AskForMoney() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-7">
+    <form onSubmit={submit} className="grid gap-5">
       <div>
         <PersonField label="From" person={null} onPerson={add} text={text} onText={setText} />
         {people.length > 0 && (
-          <ul className="mt-3 grid gap-2" aria-label="People you ask">
+          <ul className="mt-2 divide-y divide-line" aria-label="People you ask">
             {people.map((person, index) => (
-              <li key={person.id} className="flex items-center gap-3.5 rounded-lg bg-haldi-soft p-2.5">
-                <Avatar name={person.fullName} className="size-10" />
-                <span className="min-w-0 flex-1 truncate text-lg font-semibold">{person.fullName}</span>
-                {shared && !!amount && <span className="font-semibold tabular-nums">{money(shares[index])}</span>}
+              <li key={person.id} className="flex items-center gap-3 py-2">
+                <Avatar name={person.fullName} className="size-9 text-sm" />
+                <span className="min-w-0 flex-1 truncate text-lg">{person.fullName}</span>
+                {shared && !!amount && <span className="tabular-nums">{money(shares[index])}</span>}
                 <button
                   type="button"
                   aria-label={`Remove ${person.fullName}`}
@@ -114,14 +115,14 @@ function AskForMoney() {
             ))}
           </ul>
         )}
-        <p className="mt-2 text-muted">
+        <p className="mt-1.5 text-sm text-muted">
           {people.length === 1 ? 'Add more people to split a bill.' : shared ? '' : 'Choose one person, or several to split a bill.'}
         </p>
       </div>
       <AmountField value={amountText} onValue={setAmountText} />
       {shared && (
-        <label className="flex cursor-pointer items-center gap-3 text-lg font-medium">
-          <input type="checkbox" checked={withMe} onChange={(event) => setWithMe(event.target.checked)} className="size-5.5 accent-brand" />I pay a share too
+        <label className="flex cursor-pointer items-center gap-2.5 text-lg">
+          <input type="checkbox" checked={withMe} onChange={(event) => setWithMe(event.target.checked)} className="size-5 accent-brand" />I pay a share too
         </label>
       )}
       <Field label="What is it for?" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />

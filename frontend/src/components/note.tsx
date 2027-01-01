@@ -12,7 +12,7 @@ export function Note({ value, className }: { value: NoteValue; className?: strin
       <span className="absolute inset-[0.2em] rounded-[0.18em] border border-night/25" />
       <span className="absolute right-[0.5em] bottom-[0.45em] size-[1.1em] rounded-full bg-white/45" />
       <span className="absolute inset-y-0 right-[2em] border-l-[0.12em] border-dashed border-night/25" />
-      <span className="wide absolute top-[0.55em] left-[0.5em] leading-none font-bold">₹{value}</span>
+      <span className="absolute top-[0.55em] left-[0.5em] leading-none font-bold">₹{value}</span>
     </span>
   );
 }

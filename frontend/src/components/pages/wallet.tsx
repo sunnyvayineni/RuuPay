@@ -18,7 +18,7 @@ export function WalletPage() {
   const [direction, setDirection] = useState<'add' | 'withdraw'>('add');
   const { data: entries } = useLedger();
   const details = (
-    <div className="grid grid-cols-1 gap-10">
+    <div className="grid grid-cols-1 gap-2 sm:gap-4">
       <Spending />
       {entries && entries.length > 1 && (
         <Section>
@@ -31,12 +31,12 @@ export function WalletPage() {
   return (
     <>
       <PageTitle title="Wallet" />
-      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-2">
-        <div className="grid grid-cols-1 gap-10">
-          <div>
+      <div className="grid grid-cols-1 items-start gap-2 sm:gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:gap-4">
+          <Section>
             <Balance />
             <DailyLimit />
-          </div>
+          </Section>
           <div className="max-lg:hidden">{details}</div>
         </div>
         <Section>
@@ -53,11 +53,11 @@ function DailyLimit() {
   const { data: wallet } = useWallet();
   if (!wallet) return null;
   return (
-    <div className="mt-4 max-w-sm">
-      <div className="h-2 overflow-hidden rounded-full bg-soft">
+    <div className="mt-2">
+      <div className="h-1.5 overflow-hidden rounded-full bg-soft">
         <div className="h-full rounded-full bg-haldi" style={{ width: `${Math.min(100, (wallet.paidToday / wallet.dailyLimit) * 100)}%` }} />
       </div>
-      <p className="mt-1.5 text-muted">
+      <p className="mt-1 text-sm text-muted">
         You can pay {shortMoney(leftToday(wallet))} more today, of {shortMoney(wallet.dailyLimit)}.
       </p>
     </div>
@@ -92,7 +92,7 @@ function MoveMoney({ direction }: { direction: 'add' | 'withdraw' }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-7 grid gap-7">
+    <form onSubmit={submit} className="mt-5 grid gap-5">
       <AmountField value={amountText} onValue={setAmountText} />
       <Field label="Note" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
       {(problem || move.isError) && <ErrorNote>{problem ?? messageOf(move.error)}</ErrorNote>}

@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
-import { cn } from '@/lib/cn';
 import { useRefreshMoney } from '@/lib/hooks';
 import { noticeTitle } from '@/lib/notices';
 import type { Notice } from '@/lib/types';
@@ -54,15 +53,19 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
   return <Live value={live}>{children}</Live>;
 }
 
-export function LiveDot({ className }: { className?: string }) {
+/** Only speaks up when something is wrong for more than a moment. `data-live` is for the tests. */
+export function ConnectionNote() {
   const live = useContext(Live);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    if (live) return;
+    const timer = setTimeout(() => setLate(true), 4000);
+    return () => clearTimeout(timer);
+  }, [live]);
   return (
-    <span role="status" className={cn('inline-flex items-center gap-2 text-sm font-medium', className)}>
-      <span className="relative flex size-2">
-        {live && <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60" />}
-        <span className={cn('relative inline-flex size-2 rounded-full', live ? 'bg-good' : 'bg-current opacity-40')} />
-      </span>
-      {live ? 'Live' : 'Connecting'}
-    </span>
+    <div role="status" data-live={live}>
+      {late && <p className="bg-night px-4 py-1.5 text-center text-sm text-white">No connection to RuuPay. Trying again…</p>}
+    </div>
   );
 }

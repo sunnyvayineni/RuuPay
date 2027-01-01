@@ -14,7 +14,7 @@ const button = cva(
         quiet: 'text-muted hover:bg-soft hover:text-ink',
         haldi: 'bg-haldi text-night hover:brightness-95',
       },
-      size: { sm: 'h-10 px-4', md: 'h-11 px-5', lg: 'h-13 px-6 text-lg', icon: 'size-10' },
+      size: { sm: 'h-9 px-3.5', md: 'h-10 px-4', lg: 'h-12 px-5 text-lg', icon: 'size-10' },
     },
     defaultVariants: { look: 'primary', size: 'md' },
   }

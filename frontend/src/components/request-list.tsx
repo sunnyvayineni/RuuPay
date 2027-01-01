@@ -36,6 +36,7 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
 
   const pay = (request: MoneyRequest) =>
     openPayment({
+      id: request.requesterId,
       name: request.requesterName,
       detail: request.note ?? 'Asked you for this',
       amount: request.amount,
@@ -44,25 +45,25 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
     });
 
   return (
-    <ul className="divide-y divide-ink/12">
+    <ul className="divide-y divide-line">
       {requests.map((request) => {
         const mine = request.requesterId === me?.id;
         const open = request.status === 'OPEN';
         const name = mine ? request.payerName : request.requesterName;
         const busy = answer.isPending && answer.variables === request.id;
         return (
-          <li key={request.id} className="flex flex-wrap items-center gap-x-3.5 gap-y-3 py-3.5">
-            <Avatar name={name} className="size-11" />
+          <li key={request.id} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3 first:pt-0 last:pb-0">
+            <Avatar name={name} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-lg leading-snug font-semibold">{name}</p>
-              <p className="truncate text-muted">{request.note || when(request.createdAt)}</p>
+              <p className="truncate text-lg leading-snug">{name}</p>
+              <p className="truncate text-sm text-muted">{request.note || when(request.createdAt)}</p>
             </div>
             <div className="text-right">
-              <p className="text-lg leading-snug font-semibold tabular-nums">{money(request.amount)}</p>
+              <p className="text-lg leading-snug font-medium tabular-nums">{money(request.amount)}</p>
               {(mine || !open) && <Badge tone={STATUS[request.status].tone}>{STATUS[request.status].text}</Badge>}
             </div>
             {open && (
-              <div className="ml-auto flex w-full gap-2 pl-14.5">
+              <div className="ml-auto flex w-full gap-2 pl-13.5">
                 <Button size="sm" look="outline" className={mine ? undefined : 'flex-1'} busy={busy} onClick={() => answer.mutate(request.id)}>
                   {mine ? 'Cancel' : 'Decline'}
                 </Button>
