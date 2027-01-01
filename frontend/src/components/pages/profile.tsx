@@ -293,7 +293,7 @@ function Devices() {
             <li key={session.id} className="flex items-center justify-between gap-4 py-3 first:pt-0">
               <div>
                 <p className="text-lg leading-snug font-semibold">{session.device}</p>
-                <p className="text-muted">Since {when(session.createdAt)}</p>
+                <p className="text-muted">Signed in: {when(session.createdAt)}</p>
               </div>
               {session.current && <Badge tone="good">This device</Badge>}
             </li>

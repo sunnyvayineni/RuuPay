@@ -1,20 +1,31 @@
+# docker compose up --build   and open http://localhost:9000
 services:
-  postgres:
+  database:
     image: postgres:16-alpine
-    container_name: ruupay-postgres
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
-    ports:
-      - "127.0.0.1:5433:5432" # only this computer
-    volumes:
-      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
-      - ruupay_pg_data:/var/lib/postgresql/data
+      POSTGRES_DB: ruupay
+      POSTGRES_PASSWORD: only-on-this-computer # no port is opened, so only the server below reaches it
+    volumes: [data:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ruupay -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+
+  server:
+    build: backend
+    environment:
+      DATABASE_URL: postgres://postgres:only-on-this-computer@database/ruupay
+    depends_on:
+      database: { condition: service_healthy }
+    restart: unless-stopped
+
+  website:
+    build: frontend
+    environment:
+      BACKEND_URL: http://server:9080
+    ports: ["127.0.0.1:9000:9000"] # only this computer
+    depends_on: [server]
+    restart: unless-stopped
 
 volumes:
-  ruupay_pg_data:
+  data:

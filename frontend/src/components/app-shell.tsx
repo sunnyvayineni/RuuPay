@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="flex items-center gap-2.5 rounded-full p-1.5 font-medium hover:bg-ink/8 lg:pl-4"
             >
               <span className="max-lg:sr-only">{me?.fullName.split(' ')[0] ?? 'Profile'}</span>
-              <Avatar name={me?.fullName ?? ''} className="size-9 bg-surface text-ink" />
+              <Avatar name={me?.fullName ?? ''} className="size-9 bg-surface text-ink dark:bg-brand-soft" />
             </Link>
           </div>
         </div>
