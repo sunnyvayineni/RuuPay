@@ -4,6 +4,8 @@
 
 RupeePay is a demo digital wallet built from Spring Boot microservices. Users send money to each other, and a payment is neither lost nor paid twice when a service crashes in the middle. The money and the bank transfers are simulated.
 
+![The home page of a RupeePay wallet](docs/rupeepay.png)
+
 ## What happens when something fails
 
 | Problem | What the app does |
