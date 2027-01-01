@@ -129,6 +129,23 @@ class TransactionServiceTest {
     }
 
     @Test
+    void oneBrokenPaymentDoesNotHoldUpTheOthers() {
+        Transaction broken = new Transaction();
+        broken.setTransactionRef("TXN-BROKEN");
+        Transaction fine = new Transaction();
+        fine.setTransactionRef("TXN-FINE");
+        when(transactionRepository.findTop50ByStatusAndCreatedAtBeforeOrderById(eq("PENDING"), any()))
+                .thenReturn(java.util.List.of(broken, fine));
+        when(walletClient.transferInternal(any()))
+                .thenThrow(new IllegalStateException("unreadable answer"))
+                .thenReturn(new TransferResult(true, "TXN-FINE", 10L, 20L, BigDecimal.TEN, BigDecimal.TEN,
+                        "LED-1", "LED-2", LocalDateTime.now(), "Success"));
+
+        transactionService.settlePending();
+        assertEquals("COMPLETED", fine.getStatus());
+    }
+
+    @Test
     void refusedPaymentIsFailedAndNotRetried() {
         twoPeople();
         when(walletClient.transferInternal(any())).thenThrow(new FeignException.BadRequest("400", call(),

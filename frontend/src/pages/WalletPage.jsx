@@ -10,6 +10,7 @@ export default function WalletPage() {
   const [activeTab, setActiveTab] = useState('deposit'); // deposit or withdraw
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
+  const [reference, setReference] = useState(() => crypto.randomUUID());
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [feedback, setFeedback] = useState({ type: null, message: null });
@@ -59,12 +60,13 @@ export default function WalletPage() {
     try {
       let updatedWallet;
       if (activeTab === 'deposit') {
-        updatedWallet = await api.deposit(user.id, val, description || 'Manual Account Deposit');
+        updatedWallet = await api.deposit(user.id, val, description || 'Manual Account Deposit', reference);
         setFeedback({ type: 'success', message: `Successfully deposited ₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })} INR into your wallet` });
       } else {
-        updatedWallet = await api.withdraw(user.id, val, description || 'Manual Account Withdrawal');
+        updatedWallet = await api.withdraw(user.id, val, description || 'Manual Account Withdrawal', reference);
         setFeedback({ type: 'success', message: `Successfully withdrew ₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })} INR from your wallet` });
       }
+      setReference(crypto.randomUUID());
       setWallet(updatedWallet);
       setAmount('');
       setDescription('');
@@ -73,6 +75,8 @@ export default function WalletPage() {
         setLedgerEntries(entries);
       }
     } catch (err) {
+      // After a clear no, the next try is a new request. Otherwise it may have worked, so it keeps its reference.
+      if (err.status === 400) setReference(crypto.randomUUID());
       setFeedback({ type: 'error', message: err.message || 'Operation failed' });
     } finally {
       setLoading(false);
