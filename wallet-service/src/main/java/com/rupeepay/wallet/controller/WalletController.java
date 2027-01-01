@@ -1,14 +1,17 @@
 package com.rupeepay.wallet.controller;
 
 import com.rupeepay.wallet.dto.*;
+import com.rupeepay.wallet.live.LiveUpdates;
 import com.rupeepay.wallet.model.Wallet;
 import com.rupeepay.wallet.security.Caller;
 import com.rupeepay.wallet.service.WalletService;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Map;
 
@@ -18,9 +21,11 @@ import java.util.Map;
 public class WalletController {
 
     private final WalletService walletService;
+    private final LiveUpdates liveUpdates;
 
-    public WalletController(WalletService walletService) {
+    public WalletController(WalletService walletService, LiveUpdates liveUpdates) {
         this.walletService = walletService;
+        this.liveUpdates = liveUpdates;
     }
 
     @PostMapping("/create")
@@ -42,6 +47,15 @@ public class WalletController {
         } catch (Exception e) {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
         }
+    }
+
+    /** Stays open and sends an event for every change of the caller's balance. */
+    @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<SseEmitter> events(@AuthenticationPrincipal Jwt caller) {
+        Number userId = caller.getClaim("userId");
+        return ResponseEntity.ok()
+                .header("Cache-Control", "no-store, no-transform") // no compression on the way, it would hold events back
+                .body(liveUpdates.connect(userId.longValue()));
     }
 
     @GetMapping("/{walletId}")

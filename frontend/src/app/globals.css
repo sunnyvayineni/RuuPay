@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@theme {
+  --color-page: #f6f7f4;
+  --color-surface: #ffffff;
+  --color-ink: #13211c;
+  --color-muted: #5a6963;
+  --color-line: #e1e6e1;
+  --color-soft: #edf1ec;
+  /* banknote green, with marigold for small accents */
+  --color-brand: #0b5c45;
+  --color-brand-dark: #08483a;
+  --color-brand-soft: #e2f0ea;
+  --color-marigold: #f4a62a;
+  --color-marigold-soft: #fdf1da;
+  --color-marigold-ink: #8a5300;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe9e7;
+  --radius-card: 1.125rem;
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  button,
+  [role='tab'],
+  [role='switch'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

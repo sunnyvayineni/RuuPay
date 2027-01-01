@@ -4,6 +4,8 @@
 
 RupeePay is a demo digital wallet built from Spring Boot microservices. Users send money to each other, and a payment is neither lost nor paid twice when a service crashes in the middle. The money and the bank transfers are simulated.
 
+![The home page of a RupeePay wallet](docs/rupeepay.png)
+
 ## What happens when something fails
 
 | Problem | What the app does |
@@ -20,18 +22,22 @@ RupeePay is a demo digital wallet built from Spring Boot microservices. Users se
 ## Architecture
 
 ```
-React website :9000
+Next.js website :9000   keeps the login in a protected cookie
        |
 API gateway :9080  <-- finds services through -->  Eureka :9761
        |
        |-- user-service :9081          accounts, login, 2-step PIN
-       |-- wallet-service :9082        balances, ledger
+       |-- wallet-service :9082        balances, ledger, live updates
        `-- transaction-service :9083   payments, retries
                     |
              PostgreSQL :5433 (one database per service)
 ```
 
-Java 17, Spring Boot 3, Spring Cloud (Gateway, Eureka, OpenFeign), PostgreSQL 16, React 19 with Vite.
+Java 17, Spring Boot 3, Spring Cloud (Gateway, Eureka, OpenFeign), PostgreSQL 16, Next.js 16 with TypeScript, Tailwind CSS, Radix UI and TanStack Query.
+
+## Live updates
+
+After every change of a balance, `wallet-service` sends an event to the open pages of its owner (server-sent events), and only after the change is committed. The page then loads the new data, so the person who gets paid sees it at once. If the connection breaks, the page reconnects and loads everything again, so a missed event does no harm.
 
 ## Run it
 
@@ -59,6 +65,7 @@ GitHub runs all of them on every push. For Postman, import `RupeePay_API_Collect
 ## Security
 
 - Passwords and PINs are stored as BCrypt hashes.
+- The website keeps the login token in an `HttpOnly`, `SameSite=Strict` cookie, where no script can read it. Requests from other websites are refused.
 - Every service checks the signed login token (JWT). Users reach only their own wallet, ledger and payments.
 - Calls between services carry their own short-lived token.
 - Five wrong passwords or PINs pause the login of that account for 15 minutes.
@@ -67,5 +74,6 @@ To make an account an admin, run `UPDATE users SET role = 'ROLE_ADMIN' WHERE ema
 
 ## Limits
 
+- Live updates reach pages that are connected to the same `wallet-service`. Several copies would need to share their events, for example with PostgreSQL `LISTEN` and `NOTIFY`.
 - Anyone who knows a person's email can pause that person's login with wrong passwords.
 - Existing tokens work until they expire after 24 hours, even if the account is deleted.
