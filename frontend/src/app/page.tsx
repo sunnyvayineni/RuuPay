@@ -1,10 +1,16 @@
-import { ArrowDownLeft, ArrowUpRight, Ban, Link2, RefreshCcw, ServerCrash } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Ban, HandCoins, Link2, LockKeyhole, ReceiptText, ScanLine, ServerCrash } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { ServiceStatus } from '@/components/service-status';
 import { Button } from '@/components/ui/button';
 import { SESSION_COOKIE } from '@/lib/session';
+
+const FEATURES = [
+  { icon: ScanLine, title: 'Scan and pay', text: 'Show your code or scan theirs. The name and amount fill in by themselves.' },
+  { icon: HandCoins, title: 'Ask for money', text: 'Send a request for the dinner last night. Your friend pays it with one tap.' },
+  { icon: ReceiptText, title: 'Recharge and bills', text: 'Mobile, electricity, water, gas, internet and TV in one place.' },
+];
 
 const PROMISES = [
   {
@@ -18,14 +24,14 @@ const PROMISES = [
     text: 'A payment is saved before money moves. If a service stops in the middle, the payment is finished when it is back.',
   },
   {
-    icon: Link2,
-    title: 'A ledger you can check',
-    text: 'Every entry carries the fingerprint of the one before it. Change one, and your browser finds it.',
+    icon: LockKeyhole,
+    title: 'Your PIN for every payment',
+    text: 'The server checks it, never the phone. After five wrong tries, payments pause.',
   },
   {
-    icon: RefreshCcw,
-    title: 'Updates by itself',
-    text: 'When someone pays you, your open page shows it at once. There is nothing to refresh.',
+    icon: Link2,
+    title: 'A history you can check',
+    text: 'Every entry carries the fingerprint of the one before it. Change one, and your browser finds it.',
   },
 ];
 
@@ -60,8 +66,8 @@ export default async function Home() {
               Earn when you work. <span className="text-brand">Pay when you buy.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg text-muted">
-              RuuPay is a digital wallet that keeps its promise: every payment goes through exactly once, even when something breaks on the
-              way.
+              Send money with a name or a code, and see it arrive at once. Every payment goes through exactly once, even when something breaks on
+              the way.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
@@ -71,6 +77,16 @@ export default async function Home() {
             <p className="mt-4 text-sm text-muted">This is a demo. No real money, no bank account.</p>
           </div>
           <Example />
+        </section>
+
+        <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 sm:px-8 md:grid-cols-3">
+          {FEATURES.map(({ icon: Icon, title, text }) => (
+            <div key={title}>
+              <Icon className="size-8 text-brand" strokeWidth={1.5} />
+              <h2 className="mt-4 text-xl font-semibold tracking-tight">{title}</h2>
+              <p className="mt-1.5 text-muted">{text}</p>
+            </div>
+          ))}
         </section>
 
         <section className="border-y border-line bg-page">
@@ -97,7 +113,7 @@ export default async function Home() {
 
       <footer className="border-t border-line">
         <p className="mx-auto max-w-6xl px-5 py-8 text-sm text-muted sm:px-8">
-          A student project built with Spring Boot, PostgreSQL and Next.js. Money and bank transfers are simulated.
+          A student project built with Spring Boot, PostgreSQL and Next.js. It uses play money only and is not connected with RuPay, UPI or any bank.
         </p>
       </footer>
     </div>

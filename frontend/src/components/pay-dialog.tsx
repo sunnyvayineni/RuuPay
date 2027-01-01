@@ -24,7 +24,7 @@ export function PayDialog({ order, onClose }: { order: Order | null; onClose: (p
   const { data: wallet } = useWallet();
   const { data: payments } = usePayments();
   const [pin, setPin] = useState('');
-  const payment = useMutation({ mutationFn: (code: string) => order!.pay(code), onError: () => setPin('') });
+  const payment = useMutation({ mutationFn: (code: string) => order!.pay(code), onError: (error) => wasRefused(error) && setPin('') });
   const { reset } = payment;
 
   useEffect(() => {
@@ -63,7 +63,14 @@ export function PayDialog({ order, onClose }: { order: Order | null; onClose: (p
             </>
           ) : (
             <form onSubmit={submit} className="grid gap-5">
-              <PinField value={pin} onValue={setPin} autoFocus />
+              <PinField
+                value={pin}
+                onValue={(next) => {
+                  setPin(next);
+                  if (payment.isError) reset(); // the old message is about the old try
+                }}
+                autoFocus
+              />
               {payment.isError && (
                 <ErrorNote>
                   {messageOf(payment.error)}
