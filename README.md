@@ -53,6 +53,8 @@ Browser ── Next.js website ── Rust server ── PostgreSQL
 - `frontend/src/app/api` is the only way from the browser to the server. Scripts cannot read the login, and other websites cannot use it.
 - Amounts are whole paise, never decimal numbers, so nothing is rounded.
 
+The pictures of the start page are taken from the running app with `docs/pictures.mjs`.
+
 ## Tests
 
 `tests/api.mjs` sends payments from many people at once, kills the server during 60 payments and checks that each one was made once. `tests/website.mjs` uses the website like real people in several browsers. Both run on every change, see [checks.yml](.github/workflows/checks.yml).

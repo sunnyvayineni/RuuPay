@@ -20,11 +20,11 @@ export function useSettled(text: string) {
 
 export function PersonButton({ person, onClick }: { person: Person; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3.5 rounded-lg p-2.5 text-left hover:bg-soft">
-      <Avatar name={person.fullName} className="size-11" />
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-soft">
+      <Avatar name={person.fullName} />
       <span className="min-w-0">
-        <span className="block truncate text-lg leading-snug font-semibold">{person.fullName}</span>
-        <span className="block truncate text-muted">{person.payId}@ruupay</span>
+        <span className="block truncate text-lg leading-snug">{person.fullName}</span>
+        <span className="block truncate text-sm text-muted">{person.payId}@ruupay</span>
       </span>
     </button>
   );
@@ -32,10 +32,10 @@ export function PersonButton({ person, onClick }: { person: Person; onClick: () 
 
 export function ChosenPerson({ person, onChange }: { person: Person; onChange: () => void }) {
   return (
-    <div className="flex items-center gap-3.5 rounded-lg bg-haldi-soft p-3">
-      <Avatar name={person.fullName} className="size-11" />
+    <div className="flex items-center gap-3 border-b border-line pb-4">
+      <Avatar name={person.fullName} className="size-12 text-lg" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-lg leading-snug font-semibold">{person.fullName}</p>
+        <p className="truncate text-xl leading-snug font-medium">{person.fullName}</p>
         <p className="truncate text-muted">{person.payId}@ruupay</p>
       </div>
       <button type="button" onClick={onChange} aria-label="Choose someone else" className="grid size-11 place-items-center rounded-lg hover:bg-ink/8">
@@ -56,7 +56,7 @@ export function PersonField({ label, person, onPerson, text, onText }: Props) {
   if (person) {
     return (
       <div>
-        <p className="mb-1.5 font-medium">{label}</p>
+        <p className="mb-1 text-muted">{label}</p>
         <ChosenPerson person={person} onChange={() => onPerson(null)} />
       </div>
     );
@@ -64,11 +64,11 @@ export function PersonField({ label, person, onPerson, text, onText }: Props) {
 
   return (
     <div className="relative" onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}>
-      <label htmlFor={id} className="mb-1.5 block font-medium">
+      <label htmlFor={id} className="mb-1 block text-muted">
         {label}
       </label>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-4 left-4 size-5 text-muted" />
+        <Search className="pointer-events-none absolute top-3.5 left-3.5 size-5 text-muted" />
         <input
           id={id}
           value={text}
@@ -80,7 +80,7 @@ export function PersonField({ label, person, onPerson, text, onText }: Props) {
           placeholder="Name or Pay ID"
           autoComplete="off"
           autoCapitalize="none"
-          className={cn(inputClass, 'pl-12')}
+          className={cn(inputClass, 'pl-11')}
         />
       </div>
       {open && text.trim().length >= 3 && (

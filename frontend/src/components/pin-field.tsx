@@ -13,13 +13,13 @@ type Props = { value: string; onValue: (value: string) => void; label?: string; 
 export function PinField({ value, onValue, label = 'Payment PIN', autoFocus, pad }: Props) {
   const id = useId();
   const change = (next: string) => onValue(next.replace(/\D/g, '').slice(0, 4));
-  const key = 'grid h-14 place-items-center rounded-lg text-2xl font-semibold active:bg-haldi';
+  const key = 'grid h-13 place-items-center rounded-lg text-2xl font-medium active:bg-haldi';
   return (
     <div>
-      <label htmlFor={id} className="mb-2.5 block text-center font-medium">
+      <label htmlFor={id} className="mb-2 block text-center text-muted">
         {label}
       </label>
-      <div className="relative mx-auto w-60">
+      <div className="relative mx-auto w-56">
         <input
           id={id}
           value={value}
@@ -32,7 +32,7 @@ export function PinField({ value, onValue, label = 'Payment PIN', autoFocus, pad
         />
         <div aria-hidden className="grid grid-cols-4 gap-3 peer-focus:[&>[data-next]]:border-brand peer-focus:[&>[data-next]]:bg-brand-soft">
           {[0, 1, 2, 3].map((place) => (
-            <span key={place} data-next={place === value.length ? '' : undefined} className="grid h-14 place-items-center rounded-lg border-2 border-ink/25">
+            <span key={place} data-next={place === value.length ? '' : undefined} className="grid h-12 place-items-center rounded-lg border border-ink/25">
               <span className={cn('size-3.5 rounded-full transition-transform', place < value.length ? 'scale-100 bg-ink' : 'scale-0')} />
             </span>
           ))}

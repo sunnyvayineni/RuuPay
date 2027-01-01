@@ -5,11 +5,19 @@
 
 @theme {
   --font-sans: 'Anek Latin Variable', ui-sans-serif, system-ui, sans-serif;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.375rem;
+  --text-3xl: 1.75rem;
+  --text-4xl: 2rem;
+  --text-5xl: 2.625rem;
   /* neel, the indigo of ink, and haldi, the yellow of turmeric. These two stay the same in the dark. */
   --color-night: #1c1f4f;
   --color-haldi: #ffc42e;
 
-  --color-page: #ffffff;
+  --color-page: #f0f1f5;
   --color-surface: #ffffff;
   --color-ink: #1c1f4f;
   --color-muted: #5c6087;
@@ -66,12 +74,6 @@
   --color-danger-soft: #47223f;
 }
 
-/* Amounts and headings use the wide cut of the same typeface */
-@utility wide {
-  font-stretch: 118%;
-  letter-spacing: -0.015em;
-}
-
 /* Lets the background of one section reach both edges of the window */
 @utility full-bleed {
   box-shadow: 0 0 0 100vmax var(--bleed);
@@ -84,6 +86,8 @@
     background: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.45;
     -webkit-font-smoothing: antialiased;
   }
   button,
@@ -113,12 +117,5 @@
   }
   70% {
     transform: scale(1.08);
-  }
-}
-
-@keyframes lay {
-  from {
-    transform: translateY(3rem) scale(0.9);
-    opacity: 0;
   }
 }

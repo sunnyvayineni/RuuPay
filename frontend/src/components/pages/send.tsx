@@ -8,6 +8,7 @@ import { ChosenPerson, PersonButton, useSettled } from '@/components/person-fiel
 import { Button } from '@/components/ui/button';
 import { AmountField, Field, inputClass } from '@/components/ui/field';
 import { Avatar, ErrorNote, PageTitle } from '@/components/ui/misc';
+import { Section } from '@/components/ui/section';
 import { cn } from '@/lib/cn';
 import { leftToday, money, parseAmount } from '@/lib/format';
 import { useMyPeople, usePeople, usePerson, usePersonByPayId, useProfile, useWallet } from '@/lib/hooks';
@@ -54,24 +55,26 @@ export function SendPage({ to, amount: amountFromLink = '', note: noteFromLink =
   }
 
   return (
-    <div className="mx-auto max-w-lg">
+    <div className="mx-auto max-w-md">
       <PageTitle title="Pay" />
-      {!person ? (
-        <>
-          <FindPerson onPerson={choose} />
-          {problem && <ErrorNote>{problem}</ErrorNote>}
-        </>
-      ) : (
-        <form onSubmit={review} className="grid gap-7">
-          <ChosenPerson person={person} onChange={() => choose(null)} />
-          <AmountField value={amountText} onValue={setAmountText} autoFocus={!amountText} />
-          <Field label="What is it for?" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
-          {problem && <ErrorNote>{problem}</ErrorNote>}
-          <Button type="submit" size="lg">
-            Continue
-          </Button>
-        </form>
-      )}
+      <Section>
+        {!person ? (
+          <>
+            <FindPerson onPerson={choose} />
+            {problem && <ErrorNote>{problem}</ErrorNote>}
+          </>
+        ) : (
+          <form onSubmit={review} className="grid gap-5">
+            <ChosenPerson person={person} onChange={() => choose(null)} />
+            <AmountField value={amountText} onValue={setAmountText} autoFocus={!amountText} />
+            <Field label="What is it for?" placeholder="Optional" maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} />
+            {problem && <ErrorNote>{problem}</ErrorNote>}
+            <Button type="submit" size="lg">
+              Continue
+            </Button>
+          </form>
+        )}
+      </Section>
     </div>
   );
 }
@@ -87,12 +90,12 @@ function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
 
   return (
     <>
-      <label htmlFor={id} className="mb-1.5 block font-medium">
+      <label htmlFor={id} className="mb-1 block text-muted">
         To
       </label>
-      <div className="flex gap-2.5">
+      <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-4 left-4 size-5 text-muted" />
+          <Search className="pointer-events-none absolute top-3.5 left-3.5 size-5 text-muted" />
           <input
             id={id}
             value={text}
@@ -101,7 +104,7 @@ function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
             autoComplete="off"
             autoCapitalize="none"
             autoFocus
-            className={cn(inputClass, 'pl-12')}
+            className={cn(inputClass, 'pl-11')}
           />
         </div>
         <Button asChild size="lg">
@@ -111,7 +114,7 @@ function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
         </Button>
       </div>
 
-      <div className="mt-6 mb-6" aria-live="polite">
+      <div className="mt-4" aria-live="polite">
         {searching ? (
           found?.length ? (
             <ul className="-mx-2.5">
@@ -126,7 +129,7 @@ function FindPerson({ onPerson }: { onPerson: (person: Person) => void }) {
           )
         ) : known?.length ? (
           <>
-            <h2 className="mb-2 text-xl font-bold">People you know</h2>
+            <h2 className="mb-1 text-lg font-medium">People you know</h2>
             <ul className="-mx-2.5">
               {known.slice(0, 8).map(({ id: knownId, name }) => (
                 <li key={knownId}>
@@ -147,9 +150,9 @@ function KnownPerson({ id, name, onPerson }: { id: number; name: string; onPerso
   const { data: person } = usePerson(id);
   if (person) return <PersonButton person={person} onClick={() => onPerson(person)} />;
   return (
-    <div className="flex items-center gap-3.5 p-2.5">
-      <Avatar name={name} className="size-11" />
-      <span className="text-lg font-semibold">{name}</span>
+    <div className="flex items-center gap-3 px-2.5 py-2">
+      <Avatar name={name} />
+      <span className="text-lg">{name}</span>
     </div>
   );
 }
