@@ -136,7 +136,8 @@ class WalletApiTest {
     void openPagesHearAboutTheirOwnMoneyOnly() throws Exception {
         mvc.perform(get("/api/wallets/events")).andExpect(status().isUnauthorized());
         MockHttpServletResponse bobsPage = openPage(bob);
-        MockHttpServletResponse strangersPage = openPage(newUser());
+        Long stranger = newUser();
+        MockHttpServletResponse strangersPage = openPage(stranger);
 
         wallets.transferInternal(new TransferInternalRequest(alice, bob, new BigDecimal("75.00"), "TXN-E" + alice, "Lunch"));
         for (int i = 0; i < 100 && !bobsPage.getContentAsString().contains("Lunch"); i++) {
@@ -146,7 +147,14 @@ class WalletApiTest {
         assertTrue(received.contains("\"type\":\"CREDIT\""), received);
         assertTrue(received.contains("Lunch"), received);
         assertFalse(received.contains("DEBIT"), received);
-        assertFalse(strangersPage.getContentAsString().contains("event:wallet"));
+        assertOnlyNewsOf(bob, received);
+        assertOnlyNewsOf(stranger, strangersPage.getContentAsString());
+    }
+
+    /** News about the welcome money may still arrive after the page was opened, but it is the owner's own. */
+    private static void assertOnlyNewsOf(Long owner, String received) {
+        received.lines().filter(line -> line.startsWith("data:"))
+                .forEach(line -> assertTrue(line.contains("\"userId\":" + owner + ","), line));
     }
 
     private MockHttpServletResponse openPage(Long user) throws Exception {
