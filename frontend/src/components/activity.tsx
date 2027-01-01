@@ -1,40 +1,24 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, Clock, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { money, when } from '@/lib/format';
 import { explain } from '@/lib/ledger';
 import type { LedgerEntry, Payment } from '@/lib/types';
 import { Receipt } from './receipt';
-import { Avatar, Badge } from './ui/misc';
+import { Avatar } from './ui/misc';
 
-type RowProps = {
-  title: string;
-  note: string;
-  time: string;
-  amount: number;
-  credit: boolean;
-  person?: boolean;
-  status?: Payment['status'];
-  detail?: string;
-  onClick?: () => void;
-};
+type RowProps = { title: string; note: string; time: string; amount: number; credit: boolean; person?: boolean; detail?: string; onClick?: () => void };
 
-export function Row({ title, note, time, amount, credit, person, status = 'COMPLETED', detail, onClick }: RowProps) {
-  const Icon = status === 'PENDING' ? Clock : status === 'FAILED' ? X : credit ? ArrowDownLeft : ArrowUpRight;
-  const done = status === 'COMPLETED';
+export function Row({ title, note, time, amount, credit, person, detail, onClick }: RowProps) {
+  const Icon = credit ? ArrowDownLeft : ArrowUpRight;
   const content = (
     <>
-      {person && done ? (
+      {person ? (
         <Avatar name={title} className="size-11" />
       ) : (
-        <span
-          className={cn(
-            'grid size-11 shrink-0 place-items-center rounded-full',
-            status === 'PENDING' ? 'bg-haldi-soft text-haldi-ink' : status === 'FAILED' ? 'bg-danger-soft text-danger' : 'bg-soft text-muted'
-          )}
-        >
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-soft text-muted">
           <Icon className="size-5" />
         </span>
       )}
@@ -44,11 +28,11 @@ export function Row({ title, note, time, amount, credit, person, status = 'COMPL
         {detail && <span className="block text-sm break-all text-muted">{detail}</span>}
       </span>
       <span className="shrink-0 text-right">
-        <span className={cn('block text-lg leading-snug font-semibold tabular-nums', done && credit && 'text-good', !done && 'text-muted')}>
+        <span className={cn('block text-lg leading-snug font-semibold tabular-nums', credit && 'text-good')}>
           {credit ? '+' : '−'}
           {money(amount)}
         </span>
-        {status === 'PENDING' ? <Badge tone="wait">Waiting</Badge> : status === 'FAILED' ? <Badge tone="bad">Not paid</Badge> : <span className="block text-muted">{time}</span>}
+        <span className="block text-muted">{time}</span>
       </span>
     </>
   );
@@ -66,40 +50,22 @@ export function Row({ title, note, time, amount, credit, person, status = 'COMPL
   );
 }
 
-export function paymentRow(payment: Payment, myId: number): RowProps {
-  const credit = payment.recipientUserId === myId;
-  return {
-    title: credit ? payment.senderName : payment.recipientName,
-    note: (payment.status === 'FAILED' ? payment.failureReason : payment.description) ?? '',
-    time: when(payment.createdAt),
-    amount: payment.amount,
-    credit,
-    person: true,
-    status: payment.status,
-  };
-}
-
-/** Money that moved, with the payments that are still waiting on top */
+/** The newest money that moved */
 export function Activity({ entries, payments, myId, limit }: { entries: LedgerEntry[]; payments: Payment[]; myId: number; limit: number }) {
   const [open, setOpen] = useState<Payment | null>(null);
-  const moved = new Set(entries.map((entry) => entry.transactionRef));
-  const waiting = payments.filter((payment) => payment.status === 'PENDING' && !moved.has(payment.transactionRef));
   return (
     <>
       <ul>
-        {waiting.map((payment) => (
-          <Row key={payment.transactionRef} {...paymentRow(payment, myId)} onClick={() => setOpen(payment)} />
-        ))}
         {entries.slice(0, limit).map((entry) => {
-          const payment = payments.find((p) => p.transactionRef === entry.transactionRef);
+          const payment = payments.find((p) => p.reference === entry.reference);
           return (
             <Row
-              key={entry.entryId}
+              key={entry.no}
               {...explain(entry, payments)}
               person={!!payment}
-              time={when(entry.timestamp)}
+              time={when(entry.createdAt)}
               amount={entry.amount}
-              credit={entry.entryType === 'CREDIT'}
+              credit={entry.kind === 'CREDIT'}
               onClick={payment && (() => setOpen(payment))}
             />
           );

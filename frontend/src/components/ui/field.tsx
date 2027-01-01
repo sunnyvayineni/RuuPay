@@ -85,7 +85,7 @@ export function AmountField({ value, onValue, plans, autoFocus }: AmountProps) {
               type="button"
               aria-pressed={value === String(amount)}
               onClick={() => onValue(String(amount))}
-              className="h-11 rounded-lg border border-ink/25 px-4 font-semibold tabular-nums hover:border-ink aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+              className="h-11 rounded-lg border border-ink/25 px-4 font-semibold tabular-nums hover:border-ink aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand"
             >
               ₹{amount}
             </button>

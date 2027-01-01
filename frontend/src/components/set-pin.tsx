@@ -14,10 +14,10 @@ export function SetPin({ onDone }: { onDone?: () => void }) {
   const [pin, setPin] = useState('');
   const [password, setPassword] = useState('');
   const save = useMutation({
-    mutationFn: () => api('users/payment-pin', { method: 'PUT', body: { password, pin } }),
+    mutationFn: () => api('me/pin', { method: 'PUT', body: { password, pin } }),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ['profile'] });
-      toast.success('Your payment PIN is set');
+      await client.invalidateQueries({ queryKey: ['notices'] });
+      toast.success('Your payment PIN is changed');
       onDone?.();
     },
   });

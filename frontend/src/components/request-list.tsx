@@ -4,8 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api, messageOf } from '@/lib/api';
 import { money, when } from '@/lib/format';
-import { useProfile, useRefreshMoney, useRequests } from '@/lib/hooks';
-import type { MoneyRequest, Payment } from '@/lib/types';
+import { useProfile, useRequests } from '@/lib/hooks';
+import type { MoneyRequest } from '@/lib/types';
 import { usePay } from './pay-dialog';
 import { Button } from './ui/button';
 import { Avatar, Badge } from './ui/misc';
@@ -14,12 +14,11 @@ import { Avatar, Badge } from './ui/misc';
 export function useToPay() {
   const { data: me } = useProfile();
   const { data: requests } = useRequests();
-  return requests?.filter((request) => request.payerId === me?.id && (request.status === 'OPEN' || request.status === 'PAYING')) ?? [];
+  return requests?.filter((request) => request.payerId === me?.id && request.status === 'OPEN') ?? [];
 }
 
 const STATUS = {
   OPEN: { tone: 'wait', text: 'Waiting' },
-  PAYING: { tone: 'wait', text: 'Being paid' },
   PAID: { tone: 'good', text: 'Paid' },
   DECLINED: { tone: 'bad', text: 'Declined' },
   CANCELLED: { tone: 'plain', text: 'Cancelled' },
@@ -28,10 +27,9 @@ const STATUS = {
 export function RequestList({ requests }: { requests: MoneyRequest[] }) {
   const { data: me } = useProfile();
   const client = useQueryClient();
-  const refreshMoney = useRefreshMoney();
   const openPayment = usePay();
   const answer = useMutation({
-    mutationFn: ({ id, action }: { id: number; action: 'decline' | 'cancel' }) => api(`transactions/requests/${id}/${action}`, { method: 'POST' }),
+    mutationFn: (id: number) => api(`requests/${id}`, { method: 'DELETE' }),
     onError: (error) => toast.error(messageOf(error)),
     onSettled: () => client.invalidateQueries({ queryKey: ['requests'] }),
   });
@@ -39,10 +37,10 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
   const pay = (request: MoneyRequest) =>
     openPayment({
       name: request.requesterName,
-      detail: 'asked you for this',
+      detail: request.note ?? 'Asked you for this',
       amount: request.amount,
-      note: request.note ?? undefined,
-      pay: (pin) => api<Payment>(`transactions/requests/${request.id}/pay`, { body: { pin } }).finally(refreshMoney),
+      path: `requests/${request.id}/pay`,
+      body: {},
     });
 
   return (
@@ -51,7 +49,7 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
         const mine = request.requesterId === me?.id;
         const open = request.status === 'OPEN';
         const name = mine ? request.payerName : request.requesterName;
-        const busy = answer.isPending && answer.variables.id === request.id;
+        const busy = answer.isPending && answer.variables === request.id;
         return (
           <li key={request.id} className="flex flex-wrap items-center gap-x-3.5 gap-y-3 py-3.5">
             <Avatar name={name} className="size-11" />
@@ -65,7 +63,7 @@ export function RequestList({ requests }: { requests: MoneyRequest[] }) {
             </div>
             {open && (
               <div className="ml-auto flex w-full gap-2 pl-14.5">
-                <Button size="sm" look="outline" className={mine ? undefined : 'flex-1'} busy={busy} onClick={() => answer.mutate({ id: request.id, action: mine ? 'cancel' : 'decline' })}>
+                <Button size="sm" look="outline" className={mine ? undefined : 'flex-1'} busy={busy} onClick={() => answer.mutate(request.id)}>
                   {mine ? 'Cancel' : 'Decline'}
                 </Button>
                 {!mine && (

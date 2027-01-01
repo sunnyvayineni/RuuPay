@@ -41,7 +41,12 @@ export function Balance() {
         ) : (
           <div className="my-2 h-10 w-60 animate-pulse rounded-lg bg-ink/10 sm:h-14" />
         )}
-        <button type="button" onClick={toggle} aria-label={hidden ? 'Show balance' : 'Hide balance'} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/8">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={hidden ? 'Show balance' : 'Hide balance'}
+          className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/8"
+        >
           {hidden ? <Eye className="size-5" /> : <EyeOff className="size-5" />}
         </button>
       </div>

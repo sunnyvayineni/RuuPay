@@ -1,7 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { ApiError } from '@/lib/api';
 
@@ -18,10 +18,19 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       })
   );
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  useEffect(() => {
+    const look = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    look();
+    addEventListener('ruupay-theme', look);
+    // Only in the finished website, because it would hide changes while developing
+    if (process.env.NODE_ENV === 'production') navigator.serviceWorker?.register('/sw.js').catch(() => {});
+    return () => removeEventListener('ruupay-theme', look);
+  }, []);
   return (
     <QueryClientProvider client={client}>
       {children}
-      <Toaster position="top-center" richColors toastOptions={{ style: { fontFamily: 'var(--font-sans)' } }} />
+      <Toaster theme={theme} position="top-center" richColors toastOptions={{ style: { fontFamily: 'var(--font-sans)' } }} />
     </QueryClientProvider>
   );
 }

@@ -1,11 +1,11 @@
 'use client';
 
-import { HandCoins, House, ReceiptText, ScanLine, ScrollText } from 'lucide-react';
+import { Bell, HandCoins, House, ReceiptText, ScanLine, ScrollText } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { useProfile } from '@/lib/hooks';
+import { useNotices, useProfile } from '@/lib/hooks';
 import { Logo } from './logo';
 import { useToPay } from './request-list';
 import { Avatar } from './ui/misc';
@@ -30,16 +30,19 @@ const ON_PHONE = [
 ];
 
 const Count = ({ value, className }: { value: number; className?: string }) =>
-  value > 0 && <span className={cn('grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-xs font-semibold text-white', className)}>{value}</span>;
+  value > 0 && (
+    <span className={cn('grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-xs font-semibold text-on-brand', className)}>{value}</span>
+  );
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { data: me } = useProfile();
   const toPay = useToPay().length;
+  const unread = useNotices().data?.filter((notice) => notice.unread).length ?? 0;
 
   return (
     <div className="min-h-dvh overflow-x-clip">
-      <header className="sticky top-0 z-20 bg-haldi">
+      <header className="sticky top-0 z-20 bg-top print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4 sm:px-8">
           <Logo href="/dashboard" />
           <nav aria-label="Pages" className="flex gap-1 max-lg:hidden">
@@ -48,32 +51,55 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={path === href ? 'page' : undefined}
-                className={cn('flex h-10 items-center gap-2 rounded-lg px-3.5 font-medium transition-colors', path === href ? 'bg-ink text-white' : 'hover:bg-ink/8')}
+                className={cn(
+                  'flex h-10 items-center gap-2 rounded-lg px-3.5 font-medium transition-colors',
+                  path === href ? 'bg-strong text-on-strong' : 'hover:bg-ink/8'
+                )}
               >
                 {name}
                 {href === '/requests' && <Count value={toPay} />}
               </Link>
             ))}
           </nav>
-          <Link href="/profile" aria-current={path === '/profile' ? 'page' : undefined} className="-mr-1.5 flex items-center gap-2.5 rounded-full p-1.5 font-medium hover:bg-ink/8 sm:pl-4">
-            <span className="max-sm:sr-only">{me?.fullName.split(' ')[0] ?? 'Profile'}</span>
-            <Avatar name={me?.fullName ?? ''} className="size-9 bg-white text-ink" />
-          </Link>
+          <div className="-mr-1.5 flex items-center gap-1">
+            <Link
+              href="/notices"
+              aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
+              className="relative grid size-11 place-items-center rounded-full hover:bg-ink/8"
+            >
+              <Bell className="size-5.5" />
+              <Count value={unread} className="absolute top-0.5 right-0" />
+            </Link>
+            <Link
+              href="/profile"
+              aria-current={path === '/profile' ? 'page' : undefined}
+              className="flex items-center gap-2.5 rounded-full p-1.5 font-medium hover:bg-ink/8 lg:pl-4"
+            >
+              <span className="max-lg:sr-only">{me?.fullName.split(' ')[0] ?? 'Profile'}</span>
+              <Avatar name={me?.fullName ?? ''} className="size-9 bg-surface text-ink dark:bg-brand-soft" />
+            </Link>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-32 sm:px-8 lg:pt-12 lg:pb-16">{children}</main>
 
-      <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav
+        aria-label="Pages"
+        className="fixed inset-x-0 bottom-0 z-20 grid print:hidden grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
         {ON_PHONE.map(({ href, name, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             aria-current={path === href ? 'page' : undefined}
-            className={cn('relative flex h-16 flex-col items-center justify-end gap-1 pb-2 text-xs font-medium text-muted', path === href && 'font-semibold text-ink')}
+            className={cn(
+              'relative flex h-16 flex-col items-center justify-end gap-1 pb-2 text-xs font-medium text-muted',
+              path === href && 'font-semibold text-ink'
+            )}
           >
             {href === '/scan' ? (
-              <span className="grid h-10 w-15 shrink-0 place-items-center rounded-lg bg-haldi text-ink">
+              <span className="grid h-10 w-15 shrink-0 place-items-center rounded-lg bg-haldi text-night">
                 <Icon className="size-6" />
               </span>
             ) : (

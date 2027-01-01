@@ -33,10 +33,28 @@ export function RegisterForm() {
       }
     >
       <form onSubmit={submit} className="grid gap-5">
-        <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} required />
-        <Field label="Username" name="username" autoComplete="username" autoCapitalize="none" minLength={3} maxLength={50} required hint="Your Pay ID is made from it, such as asha@ruupay." />
+        <Field label="Full name" name="fullName" autoComplete="name" maxLength={80} required />
+        <div className="relative">
+          <Field
+            label="Pay ID"
+            name="payId"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            minLength={3}
+            maxLength={30}
+            pattern="[A-Za-z][A-Za-z0-9.\-]*"
+            title="Letters, digits, dots and dashes"
+            required
+            className="pr-26"
+            hint="People use it to pay you. You cannot change it later."
+          />
+          <span aria-hidden className="absolute top-[2.85rem] right-4 text-lg text-muted">
+            @ruupay
+          </span>
+        </div>
         <Field label="Email" name="email" type="email" autoComplete="email" maxLength={128} required />
-        <PasswordField label="Password" name="password" autoComplete="new-password" minLength={6} maxLength={72} required hint="At least 6 characters" />
+        <PasswordField label="Password" name="password" autoComplete="new-password" minLength={8} maxLength={128} required hint="At least 8 characters" />
         <div className="rounded-lg bg-soft p-5">
           <PinField label="Choose a payment PIN" value={paymentPin} onValue={setPaymentPin} />
           <p className="mt-3 text-center text-muted">You enter these 4 digits for every payment.</p>

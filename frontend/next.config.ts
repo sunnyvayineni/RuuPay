@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The Docker image needs only the files that are really used. `next start` cannot run such a build.
+  output: process.env.IN_DOCKER ? 'standalone' : undefined,
   headers: async () => [
     {
       source: '/:path*',

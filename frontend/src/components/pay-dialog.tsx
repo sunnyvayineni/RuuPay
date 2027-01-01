@@ -1,22 +1,28 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { Check, Clock, LockKeyhole, Share2, X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { messageOf, wasRefused } from '@/lib/api';
-import { cn } from '@/lib/cn';
+import { Check, LockKeyhole, Share2 } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { api, messageOf, wasRefused } from '@/lib/api';
 import { money } from '@/lib/format';
-import { usePayments, useProfile, useWallet } from '@/lib/hooks';
-import type { Payment } from '@/lib/types';
+import { useRefreshMoney, useWallet } from '@/lib/hooks';
+import type { Payment, Person } from '@/lib/types';
 import { PinField } from './pin-field';
 import { receiptText } from './receipt';
-import { SetPin } from './set-pin';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
 import { Avatar, ErrorNote } from './ui/misc';
 import { share } from '@/lib/share';
 
-export type Order = { name: string; detail?: string; amount: number; note?: string; pay: (pin: string) => Promise<Payment> };
+export type Order = { name: string; detail: string; amount: number; path: string; body: Record<string, unknown> };
+
+export const payTo = (person: Person, amount: number, note: string): Order => ({
+  name: person.fullName,
+  detail: note || `${person.payId}@ruupay`,
+  amount,
+  path: 'payments',
+  body: { to: person.id, amount, note },
+});
 
 type Close = (paid: boolean) => void;
 
@@ -44,24 +50,32 @@ export function PayProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Asks for the PIN, pays, and then follows the payment until it is finished */
+/** Asks for the PIN and pays */
 function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) {
-  const { data: me } = useProfile();
   const { data: wallet } = useWallet();
-  const { data: payments } = usePayments();
+  const refresh = useRefreshMoney();
   const [pin, setPin] = useState('');
-  const payment = useMutation({ mutationFn: (code: string) => order!.pay(code), onError: (error) => wasRefused(error) && setPin('') });
+  // The same key pays only once, so trying again after a lost connection is safe
+  const key = useRef('');
+  const payment = useMutation({
+    mutationFn: (code: string) => api<Payment>(order!.path, { body: { ...order!.body, pin: code, key: key.current } }),
+    onError: (error) => {
+      if (!wasRefused(error)) return;
+      setPin('');
+      key.current = crypto.randomUUID(); // after a clear no, the next try is a new payment
+    },
+    onSettled: refresh,
+  });
   const { reset } = payment;
 
   useEffect(() => {
-    if (order) {
-      setPin('');
-      reset();
-    }
+    if (!order) return;
+    setPin('');
+    reset();
+    key.current = crypto.randomUUID();
   }, [order, reset]);
 
   const close = () => !payment.isPending && onClose(payment.isSuccess);
-  const paid = payment.data && (payments?.find((p) => p.transactionRef === payment.data.transactionRef) ?? payment.data);
   const unclear = payment.isError && !wasRefused(payment.error);
 
   function submit(event: FormEvent) {
@@ -70,83 +84,59 @@ function PayDialog({ order, onClose }: { order: Order | null; onClose: Close }) 
   }
 
   return (
-    <Dialog open={!!order} onOpenChange={(open) => !open && close()} title={paid ? 'Payment' : 'Pay'}>
-      {order && paid && <Result payment={paid} onClose={() => onClose(true)} />}
-      {order && !paid && (
+    <Dialog open={!!order} onOpenChange={(open) => !open && close()} title={payment.isSuccess ? 'Payment' : 'Pay'}>
+      {order && payment.isSuccess && <Paid payment={payment.data} onClose={() => onClose(true)} />}
+      {order && !payment.isSuccess && (
         <>
-          <div className="flex items-center gap-3.5 rounded-lg bg-haldi-soft p-4">
-            <Avatar name={order.name} className="size-12 bg-white text-lg" />
+          <div className="mb-6 flex items-center gap-3.5 rounded-lg bg-haldi-soft p-4">
+            <Avatar name={order.name} className="size-12 text-lg" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-lg leading-tight font-semibold">{order.name}</p>
-              {(order.note || order.detail) && <p className="truncate text-muted">{order.note || order.detail}</p>}
+              <p className="truncate text-muted">{order.detail}</p>
             </div>
             <p className="wide text-2xl font-bold tabular-nums">{money(order.amount)}</p>
           </div>
-          <div className="h-6" />
-          {me?.paymentPinSet === false ? (
-            <>
-              <p className="mb-5 text-center text-muted">Every payment needs a PIN that only you know. Choose yours first.</p>
-              <SetPin />
-            </>
-          ) : (
-            <form onSubmit={submit} className="grid gap-5">
-              <PinField
-                value={pin}
-                onValue={(next) => {
-                  setPin(next);
-                  if (payment.isError) reset(); // the old message is about the old try
-                }}
-                autoFocus
-                pad
-              />
-              {payment.isError && (
-                <ErrorNote>
-                  {messageOf(payment.error)}
-                  {unclear && ' You can safely try again: this payment is never made twice.'}
-                </ErrorNote>
-              )}
-              <Button type="submit" size="lg" disabled={pin.length < 4} busy={payment.isPending}>
-                {!payment.isPending && <LockKeyhole />}
-                {unclear ? 'Try again' : `Pay ${money(order.amount)}`}
-              </Button>
-              {wallet && <p className="text-center text-muted">{money(wallet.balance)} in your wallet</p>}
-            </form>
-          )}
+          <form onSubmit={submit} className="grid gap-5">
+            <PinField
+              value={pin}
+              onValue={(next) => {
+                setPin(next);
+                if (payment.isError) reset(); // the old message is about the old try
+              }}
+              autoFocus
+              pad
+            />
+            {payment.isError && (
+              <ErrorNote>
+                {messageOf(payment.error)}
+                {unclear && ' This payment is never made twice, so you can safely try again.'}
+              </ErrorNote>
+            )}
+            <Button type="submit" size="lg" disabled={pin.length < 4} busy={payment.isPending}>
+              {!payment.isPending && <LockKeyhole />}
+              {unclear ? 'Try again' : `Pay ${money(order.amount)}`}
+            </Button>
+            {wallet && <p className="text-center text-muted">{money(wallet.balance)} in your wallet</p>}
+          </form>
         </>
       )}
     </Dialog>
   );
 }
 
-function Result({ payment, onClose }: { payment: Payment; onClose: () => void }) {
-  const waiting = payment.status === 'PENDING';
-  const failed = payment.status === 'FAILED';
-  const Icon = waiting ? Clock : failed ? X : Check;
+function Paid({ payment, onClose }: { payment: Payment; onClose: () => void }) {
   return (
     <div role="status" className="text-center">
-      <span
-        className={cn(
-          'mx-auto grid size-22 place-items-center rounded-full',
-          waiting ? 'bg-haldi-soft text-haldi-ink' : failed ? 'bg-danger-soft text-danger' : 'animate-[pop_0.35s_ease-out] bg-haldi text-ink'
-        )}
-      >
-        <Icon className="size-11" strokeWidth={2.5} />
+      <span className="mx-auto grid size-22 animate-[pop_0.35s_ease-out] place-items-center rounded-full bg-haldi text-night">
+        <Check className="size-11" strokeWidth={2.5} />
       </span>
-      <p className="wide mt-5 text-3xl font-bold">{waiting ? 'Your payment is saved' : failed ? 'This payment was not made' : `${money(payment.amount)} sent`}</p>
-      <p className="mx-auto mt-1 max-w-xs text-lg text-muted">
-        {waiting
-          ? 'A service is not answering right now. We finish this payment as soon as it is back. Do not send it again.'
-          : failed
-            ? `${payment.failureReason ?? 'It was refused'}. No money left your wallet.`
-            : `${payment.recipientName} has the money now.`}
-      </p>
-      <p className="mt-3 text-sm break-all text-muted">{payment.transactionRef}</p>
+      <p className="wide mt-5 text-3xl font-bold">{money(payment.amount)} sent</p>
+      <p className="mx-auto mt-1 max-w-xs text-lg text-muted">{payment.recipientName} has the money now.</p>
+      <p className="mt-3 text-sm break-all text-muted">{payment.reference}</p>
       <div className="mt-6 flex gap-3">
-        {!waiting && !failed && (
-          <Button look="outline" size="lg" className="flex-1" onClick={() => share(receiptText(payment))}>
-            <Share2 /> Share
-          </Button>
-        )}
+        <Button look="outline" size="lg" className="flex-1" onClick={() => share(receiptText(payment))}>
+          <Share2 /> Share
+        </Button>
         <Button size="lg" className="flex-1" onClick={onClose}>
           Done
         </Button>

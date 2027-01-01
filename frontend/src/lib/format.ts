@@ -1,3 +1,5 @@
+import type { Wallet } from './types';
+
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 const short = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
@@ -31,6 +33,9 @@ export function parseAmount(text: string) {
   const value = Number(plain);
   return /^\d{1,12}(\.\d{1,2})?$/.test(plain) && value > 0 ? value : null;
 }
+
+/** What the daily limit still allows */
+export const leftToday = ({ dailyLimit, paidToday }: Pick<Wallet, 'dailyLimit' | 'paidToday'>) => Math.max(0, Math.round((dailyLimit - paidToday) * 100) / 100);
 
 export const initials = (name: string) =>
   name
