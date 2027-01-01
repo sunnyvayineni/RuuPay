@@ -100,15 +100,15 @@ export const api = {
 
   // Wallet
   getWallet: (userId) => request(`/api/wallets/user/${userId}`),
-  deposit: (userId, amount, description) =>
+  deposit: (userId, amount, description, reference) =>
     request('/api/wallets/deposit', {
       method: 'POST',
-      body: JSON.stringify({ userId, amount: parseFloat(amount), description }),
+      body: JSON.stringify({ userId, amount: parseFloat(amount), description, reference }),
     }),
-  withdraw: (userId, amount, description) =>
+  withdraw: (userId, amount, description, reference) =>
     request('/api/wallets/withdraw', {
       method: 'POST',
-      body: JSON.stringify({ userId, amount: parseFloat(amount), description }),
+      body: JSON.stringify({ userId, amount: parseFloat(amount), description, reference }),
     }),
 
   // Transactions

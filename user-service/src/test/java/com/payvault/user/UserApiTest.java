@@ -95,7 +95,32 @@ class UserApiTest {
                     .andExpect(status().isBadRequest());
         }
         mvc.perform(body(post("/api/auth/2fa/verify"), Map.of("challengeToken", challenge, "pin", "482913")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void fiveWrongPasswordsPauseTheLogin() throws Exception {
+        register("ivan");
+        register("jana");
+        for (String name : new String[] {"ivan", "ivan@example.com", "ivan", "IVAN@example.com", "ivan"}) {
+            mvc.perform(body(post("/api/auth/login"), Map.of("usernameOrEmail", name, "password", "wrong-one")))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(body(post("/api/auth/login"), Map.of("usernameOrEmail", "ivan@example.com", "password", "password123")))
+                .andExpect(status().isTooManyRequests());
+        login("jana");
+    }
+
+    @Test
+    void aRightPasswordResetsTheCount() throws Exception {
+        register("kira");
+        for (int round = 0; round < 2; round++) {
+            for (int i = 0; i < 4; i++) {
+                mvc.perform(body(post("/api/auth/login"), Map.of("usernameOrEmail", "kira", "password", "wrong-one")))
+                        .andExpect(status().isBadRequest());
+            }
+            login("kira");
+        }
     }
 
     @Test
